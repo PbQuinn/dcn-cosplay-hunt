@@ -10,6 +10,17 @@ import ConfirmationModal from "@/lib/modals/ConfirmationModal";
 import { removeConventionLogo } from "@/app/actions/convention";
 
 export function ConventionInfo({ convention }) {
+    const [form, setForm] = useState({
+        name: convention?.name || "",
+        start_date: convention?.start_date || "",
+        end_date: convention?.end_date || "",
+        theme: convention?.theme || "",
+        venue: convention?.venue || "",
+        address: convention?.address || "",
+        stand_location: convention?.stand_location || "",
+        logo: convention?.logo_url || null,
+    });
+
     const router = useRouter();
     const [saving, setSaving] = useState(false);
     const [logoToDelete, setLogoToDelete] = useState(null);
@@ -23,15 +34,30 @@ export function ConventionInfo({ convention }) {
     function handlePhotoChange(e) {
         const file = e.target.files?.[0] ?? null;
         if (typeof updateForm === "function") {
-            updateForm("photo", file);
+            updateForm("logo", file);
         }
     }
 
     async function handleSubmit(e) {
         e.preventDefault();
         setSaving(true);
+        setError("");
+
         try {
-            // submit logic
+            const formData = new FormData();
+            formData.append("name", form.name);
+            formData.append("start_date", form.start_date);
+            formData.append("end_date", form.end_date);
+            formData.append("theme", form.theme);
+            formData.append("venue", form.venue);
+            formData.append("address", form.address);
+            formData.append("stand_location", form.stand_location);
+            formData.append("logo", form.logo);
+
+            await updateConvention(convention.id, formData);
+        } catch (err) {
+            setError(err.message);
+            return;
         } finally {
             setSaving(false);
         }
@@ -64,6 +90,10 @@ export function ConventionInfo({ convention }) {
         } finally {
             setDeleting(false);
         }
+    }
+
+    function updateForm(field, value) {
+        setForm((prev) => ({ ...prev, [field]: value }));
     }
 
     return (
