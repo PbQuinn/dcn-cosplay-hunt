@@ -14,7 +14,7 @@ import { RequestNewTargetCard } from "./components/cards/RequestNewTargetCard";
 // Modals & Shells
 import { Modal } from "@/lib/modals/Modal";
 import { TargetInfoContent } from "./components/modals/TargetInfoModal";
-import { CaptureContent } from "./components/modals/CaptureModal";
+import { CaptureModal } from "./components/modals/CaptureModal";
 import { HunterProfileContent } from "./components/modals/HunterProfileModal";
 import { NoCharFoundModal } from "./components/modals/NoCharFoundModal";
 import ConfirmationModal from "@/lib/modals/ConfirmationModal";
@@ -269,22 +269,14 @@ export default function HunterPage({ convention, hunter, targets }) {
         </Modal>
       )}
 
-      {captureTarget && (
-        <Modal
-          labelledBy="capture-title"
-          onClose={() => setCaptureTarget(null)}
-        >
-          <CaptureContent
-            conventionId={convention.id}
-            hunter={hunter}
-            target={captureTarget}
-            onClose={() => setCaptureTarget(null)}
-            onSuccess={(...args) => {
-              handleCaptureSuccess(...args);
-            }}
-          />
-        </Modal>
-      )}
+      <CaptureModal
+        open={Boolean(captureTarget)}
+        conventionId={convention.id}
+        hunter={hunter}
+        target={captureTarget}
+        onClose={() => setCaptureTarget(null)}
+        onSuccess={handleCaptureSuccess}
+      />
 
       {profileOpen && (
         <Modal labelledBy="hunter-profile-title" onClose={() => setProfileOpen(false)}>

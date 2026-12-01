@@ -4,8 +4,31 @@ import { useState } from "react";
 import { CircleAlert, CircleCheck, Camera, Check } from "lucide-react";
 import { Eyebrow } from "../ui/Eyebrow";
 import { CodeDigitsInput } from "../../CodeDigitsInput";
-import { ModalCloseButton } from "@/lib/modals/Modal";
+import { Modal } from "@/lib/modals/Modal";
 import { checkPlayerCode } from "@/app/actions/target";
+
+export function CaptureModal({
+    open = true,
+    conventionId,
+    hunter,
+    target,
+    onClose,
+    onSuccess,
+}) {
+    if (!open || !target) return null;
+
+    return (
+        <Modal labelledBy="capture-title" onClose={onClose}>
+            <CaptureContent
+                conventionId={conventionId}
+                hunter={hunter}
+                target={target}
+                onClose={onClose}
+                onSuccess={onSuccess}
+            />
+        </Modal>
+    );
+}
 
 export function CaptureContent({ conventionId, hunter, target, onClose, onSuccess }) {
     const [code, setCode] = useState("");
@@ -32,9 +55,8 @@ export function CaptureContent({ conventionId, hunter, target, onClose, onSucces
 
     return (
         <div className="relative pt-1">
-            <ModalCloseButton onClose={onClose} />
             <Eyebrow>Log a capture</Eyebrow>
-            <h2 id="capture-title" className="mb-2 mt-0.5 font-display text-3xl text-parchment">
+            <h2 id="capture-title" className="mb-2 mt-0.5 pr-9 font-display text-3xl text-parchment">
                 {target.character}
             </h2>
             <p className="font-body text-[13.5px] leading-relaxed text-parchment/60">
@@ -80,7 +102,7 @@ export function CaptureButton({
     disabled = false,
     className = "",
     label = "Capture",
-    capturedLabel = "Logged"
+    capturedLabel = "Logged",
 }) {
     const isCaptured = Boolean(captured);
     const isDisabled = isCaptured || disabled;
@@ -91,8 +113,8 @@ export function CaptureButton({
             onClick={onClick}
             disabled={isDisabled}
             className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 font-body text-[14.5px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-light ${isCaptured
-                ? "cursor-default border border-sage/40 bg-sage/10 text-sage opacity-90"
-                : "cursor-pointer bg-flare text-ink hover:bg-flare-dim active:scale-[0.98] focus-visible:ring-flare/50 disabled:cursor-default disabled:opacity-45"
+                    ? "cursor-default border border-sage/40 bg-sage/10 text-sage opacity-90"
+                    : "cursor-pointer bg-flare text-ink hover:bg-flare-dim active:scale-[0.98] focus-visible:ring-flare/50 disabled:cursor-default disabled:opacity-45"
                 } ${className}`}
         >
             {isCaptured ? (
