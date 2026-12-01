@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { formatDateTime } from "@/lib/formatDateTime";
 import Avatar from "@/app/c/[conventionId]/player/[playerUid]/components/ui/Avatar";
 import { X } from "lucide-react";
 import { InputRow } from "@/lib/visual/InputRow";
 import ConfirmationModal from "@/lib/modals/ConfirmationModal";
-import { removeConventionLogo } from "@/app/actions/convention";
+import { removeConventionLogo, updateConvention } from "@/app/actions/convention";
 
 export function ConventionInfo({ convention }) {
     const [form, setForm] = useState({
@@ -31,11 +31,15 @@ export function ConventionInfo({ convention }) {
         Boolean(convention?.logo_url && convention.logo_url.trim() !== "")
     );
 
+    const avatarSrc = `/c/${convention?.id}/logo?v=${logoVersion}`;
+
+    function updateForm(field, value) {
+        setForm((prev) => ({ ...prev, [field]: value }));
+    }
+
     function handlePhotoChange(e) {
         const file = e.target.files?.[0] ?? null;
-        if (typeof updateForm === "function") {
-            updateForm("logo", file);
-        }
+        updateForm("logo", file);
     }
 
     async function handleSubmit(e) {
@@ -44,7 +48,7 @@ export function ConventionInfo({ convention }) {
         setError("");
 
         try {
-            const formData = new FormData();
+            const formData = new FormData(e.currentTarget);
             formData.append("name", form.name);
             formData.append("start_date", form.start_date);
             formData.append("end_date", form.end_date);
@@ -52,10 +56,13 @@ export function ConventionInfo({ convention }) {
             formData.append("venue", form.venue);
             formData.append("address", form.address);
             formData.append("stand_location", form.stand_location);
-            formData.append("logo", form.logo);
+            if (form.logo instanceof File) {
+                formData.set("logo", form.logo);
+            }
 
             await updateConvention(convention.id, formData);
         } catch (err) {
+            console.error(`%c[ConventionInfo] updateConvention failed:`, "color: #ef4444; font-weight: bold;", err);
             setError(err.message);
             return;
         } finally {
@@ -64,16 +71,14 @@ export function ConventionInfo({ convention }) {
     }
 
     async function handleDeletePhoto() {
-        if (!logoToDelete) return;
+        if (!logoToDelete) {
+            return;
+        }
 
         setDeleting(true);
         setError("");
 
         try {
-            if (typeof removeConventionLogo !== "function") {
-                throw new Error("Delete handler is not available.");
-            }
-
             const actionError = await removeConventionLogo(logoToDelete.id);
 
             if (actionError) {
@@ -85,15 +90,11 @@ export function ConventionInfo({ convention }) {
             setLogoToDelete(null);
             router.refresh();
         } catch (err) {
-            console.error("Deletion process failed:", err);
+            console.error(`%c[ConventionInfo] Deletion process failed:`, "color: #ef4444; font-weight: bold;", err);
             setError(err?.message || "An unexpected error occurred.");
         } finally {
             setDeleting(false);
         }
-    }
-
-    function updateForm(field, value) {
-        setForm((prev) => ({ ...prev, [field]: value }));
     }
 
     return (
@@ -104,7 +105,7 @@ export function ConventionInfo({ convention }) {
                         <div className="flex min-h-0 w-full flex-1 items-center justify-center">
                             <Avatar
                                 key={`${convention.id}-${logoVersion}`}
-                                src={`/c/${convention.id}/logo?v=${logoVersion}`}
+                                src={avatarSrc}
                                 name={convention?.name}
                                 className="h-full max-h-80 aspect-square max-w-full rounded-xl"
                             />
@@ -157,7 +158,12 @@ export function ConventionInfo({ convention }) {
                 </div>
 
                 <div className="mt-10 mb-4 border-parchment/10 flex flex-wrap items-center justify-center gap-10">
-                    <button type="button" className="px-4 py-2 text-sm rounded-xl font-medium transition-colors disabled:opacity-50 bg-red-600/80 hover:bg-red-600 text-white" disabled={saving}>
+                    <button
+                        type="button"
+                        onClick={() => console.log(`TODO: Implement remove all players functionality`)}
+                        className="px-4 py-2 text-sm rounded-xl font-medium transition-colors disabled:opacity-50 bg-red-600/80 hover:bg-red-600 text-white"
+                        disabled={saving}
+                    >
                         Remove all players
                     </button>
 
@@ -165,7 +171,12 @@ export function ConventionInfo({ convention }) {
                         Submit changes
                     </button>
 
-                    <button type="button" className="btn-secondary px-4 py-2 text-sm" disabled={saving}>
+                    <button
+                        type="button"
+                        onClick={() => console.log(`TODO: Implement export data functionality`)}
+                        className="btn-secondary px-4 py-2 text-sm"
+                        disabled={saving}
+                    >
                         Export data
                     </button>
                 </div>
@@ -173,7 +184,9 @@ export function ConventionInfo({ convention }) {
 
             <ConfirmationModal
                 isOpen={Boolean(logoToDelete)}
-                onClose={() => setLogoToDelete(null)}
+                onClose={() => {
+                    setLogoToDelete(null);
+                }}
                 onConfirm={handleDeletePhoto}
                 title="Delete Logo?"
                 itemName={logoToDelete ? `the logo of ${logoToDelete.name}` : ""}
