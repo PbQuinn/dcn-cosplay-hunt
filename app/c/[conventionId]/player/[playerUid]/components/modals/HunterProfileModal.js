@@ -14,6 +14,7 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
     const [showPhotoModal, setShowPhotoModal] = useState(false);
     const [currentVisibilityStatus, setCurrentVisibilityStatus] = useState(hunter?.invisible);
     const [isUpdating, setIsUpdating] = useState(false);
+    const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
 
     const updateVisibilityStatus = async (status) => {
         if (!hunter?.id) return;
@@ -35,16 +36,25 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
     };
 
     const handleDeletePhoto = async () => {
-        await removePlayerPhotoFromUid(hunter.id);
-        updateVisibilityStatus(true); // Set the player to invisible after deleting the photo
+        if (!hunter?.id) return;
 
-        // Call the parent callback to clear the state across the entire page
-        if (onPhotoDeleted) {
-            onPhotoDeleted();
+        setIsDeletingPhoto(true);
+        try {
+            await removePlayerPhotoFromUid(hunter.id);
+            await updateVisibilityStatus(true); // Set the player to invisible after deleting the photo
+
+            // Call the parent callback to clear the state across the entire page
+            if (onPhotoDeleted) {
+                onPhotoDeleted();
+            }
+
+            setShowDeleteConfirm(false);
+            setShowPhotoModal(false);
+        } catch (err) {
+            console.error("Failed to delete photo:", err);
+        } finally {
+            setIsDeletingPhoto(false);
         }
-
-        setShowDeleteConfirm(false);
-        setShowPhotoModal(false);
     };
 
     return (
@@ -122,47 +132,17 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
             />
 
             {/* Delete Photo Confirmation Modal */}
-            {showDeleteConfirm && (
-                <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm"
-                    onClick={() => setShowDeleteConfirm(false)}
-                >
-                    <div
-                        className="relative w-full max-w-sm rounded-2xl bg-[#1e2342] p-6 text-center shadow-xl border border-parchment/10"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <button
-                            type="button"
-                            onClick={() => setShowDeleteConfirm(false)}
-                            className="absolute top-4 right-4 text-parchment/60 hover:text-parchment text-lg leading-none"
-                            aria-label="Close modal"
-                        >
-                            ✕
-                        </button>
-
-                        <p className="font-body text-base text-parchment mt-2 mb-6">
-                            Are you sure you want to delete your photo? It is currently not possible to reupload a photo, so you will be put in invisible mode.
-                        </p>
-
-                        <div className="flex items-center justify-center gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setShowDeleteConfirm(false)}
-                                className="px-4 py-2 text-sm rounded-xl border border-parchment/20 text-parchment/80 hover:bg-parchment/10 transition-colors"
-                            >
-                                No, keep photo
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleDeletePhoto}
-                                className="px-4 py-2 text-sm rounded-xl bg-red-600/80 hover:bg-red-600 text-white font-medium transition-colors"
-                            >
-                                Yes, delete it
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmationModal
+                isOpen={showDeleteConfirm}
+                onClose={() => !isDeletingPhoto && setShowDeleteConfirm(false)}
+                onConfirm={handleDeletePhoto}
+                title="Delete your photo?"
+                description="Are you sure you want to delete your photo? It is currently not possible to reupload a photo, so you will be put in invisible mode."
+                confirmLabel="Yes, delete it"
+                cancelLabel="No, keep photo"
+                isLoading={isDeletingPhoto}
+                variant="danger"
+            />
 
             {/* Full Photo Modal */}
             {showPhotoModal && (
