@@ -173,18 +173,45 @@ export async function updatePlayerVisibility(playerUid, status) {
 
 // Remove player data
 export async function removePlayerPhotoFromUid(playerUid) {
-    const { data, error } = await supabase
-        .from("players")
-        .update({ image_url: null })
-        .eq("id", playerUid)
-        .select();
+    const { player, fetchError } = await loadPlayerFromUid(playerUid);
 
-    if (error) throw new Error(error.message);
-    return data;
+    if (fetchError) throw new Error(fetchError.message);
+
+    const imagePath = player?.image_url;
+
+    const [{ data, error: updateError }, storageError] = await Promise.all([
+        supabase
+            .from("players")
+            .update({ image_url: null })
+            .eq("id", playerUid)
+            .select()
+            .single(),
+        deletePhotoFromStorage(imagePath),
+    ]);
+
+    if (updateError) throw new Error(updateError.message);
+    return {data, storageError};
 }
 
 export async function removePlayerPhotoFromPath(imagePath) {
-    if (!imagePath) return;
+    if (!imagePath) return { data: null, storageError: null };
+
+    const [{ data, error: updateError }, storageError] = await Promise.all([
+        supabase
+            .from("players")
+            .update({ image_url: null })
+            .eq("image_url", imagePath)
+            .select(),
+        deletePhotoFromStorage(imagePath),
+    ]);
+
+    if (updateError) throw new Error(updateError.message);
+
+    return { data, storageError };
+}
+
+async function deletePhotoFromStorage(imagePath) {
+    if (!imagePath) return null;
 
     const { error } = await supabase.storage
         .from("hunter-photos")
@@ -192,8 +219,10 @@ export async function removePlayerPhotoFromPath(imagePath) {
 
     if (error) {
         console.error("Failed to delete photo from storage:", error.message);
+        return error;
     }
-    return error;
+
+    return null;
 }
 
 export async function removePlayers(conventionId) {
@@ -273,6 +302,20 @@ export async function loadPlayerFromRecovery(recoveryCode) {
         .from("players")
         .select("app_uid")
         .eq("recovery_code", recoveryCode)
+        .single();
+
+    if (error) {
+        console.error("Supabase Query Error:", error);
+    }
+
+    return player, error;
+}
+
+export async function loadPlayerFromPhoto(photoPath) {
+    const { data: player, error } = await supabase
+        .from("players")
+        .select("app_uid")
+        .eq("image_url", photoPath)
         .single();
 
     if (error) {
