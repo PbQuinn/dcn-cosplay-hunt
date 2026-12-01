@@ -67,6 +67,7 @@ export function ConventionInfo({ convention }) {
             return;
         } finally {
             setSaving(false);
+            router.refresh();
         }
     }
 
