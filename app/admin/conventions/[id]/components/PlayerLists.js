@@ -26,17 +26,17 @@ export function SubmissionList({ submissions }) {
     return <p className="text-sm text-parchment/50">No cosplay entries logged yet.</p>;
   }
 
- const getStatusBadgeClass = (status) => {
-  switch (status) {
-    case "APPROVED":
-      return "bg-sage/20 text-sage border-sage/40";
-    case "REJECTED":
-      return "bg-flare/20 text-flare border-flare/40";
-    case "PENDING":
-    default:
-      return "bg-amber-500/15 text-amber-300 border-amber-500/30";
-  }
-};
+  const getStatusBadgeClass = (status) => {
+    switch (status) {
+      case "APPROVED":
+        return "bg-sage/20 text-sage border-sage/40";
+      case "REJECTED":
+        return "bg-flare/20 text-flare border-flare/40";
+      case "PENDING":
+      default:
+        return "bg-amber-500/15 text-amber-300 border-amber-500/30";
+    }
+  };
 
   return (
     <>
@@ -70,13 +70,11 @@ export function SubmissionList({ submissions }) {
 
       {/* Target Info Modal */}
       {selectedTarget && (
-        <Modal labelledBy="target-info-title" onClose={() => setSelectedTarget(null)}>
-          <TargetInfoContent
-            target={selectedTarget}
-            onClose={() => setSelectedTarget(null)}
-            isAdmin={true}
-          />
-        </Modal>
+        <TargetInfoContent
+          target={selectedTarget}
+          onClose={() => setSelectedTarget(null)}
+          isAdmin={true}
+        />
       )}
     </>
   );
@@ -113,14 +111,12 @@ export function ApprovalList({ submissions }) {
 
       {/* Target Info Modal */}
       {selectedTarget && (
-        <Modal labelledBy="target-info-title" onClose={() => setSelectedTarget(null)}>
-          <TargetInfoContent
-            target={selectedTarget}
-            onClose={() => setSelectedTarget(null)}
-            isAdmin={true}
-            closeOnAction={true}
-          />
-        </Modal>
+        <TargetInfoContent
+          target={selectedTarget}
+          onClose={() => setSelectedTarget(null)}
+          isAdmin={true}
+          closeOnAction={true}
+        />
       )}
     </>
   );

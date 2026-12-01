@@ -269,17 +269,12 @@ export default function HunterPage({ convention, hunter, targets }) {
       </main>
 
       {infoTargetId && currentInfoTarget && (
-        <Modal
-          labelledBy="target-info-title"
+        <TargetInfoContent
+          target={currentInfoTarget}
+          captured={capturedIds.has(currentInfoTarget.app_uid)}
+          onOpenCapture={setCaptureTarget}
           onClose={() => setInfoTargetId(null)}
-        >
-          <TargetInfoContent
-            target={currentInfoTarget}
-            captured={capturedIds.has(currentInfoTarget.app_uid)}
-            onOpenCapture={setCaptureTarget}
-            onClose={() => setInfoTargetId(null)}
-          />
-        </Modal>
+        />
       )}
 
       <CaptureModal
