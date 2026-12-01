@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { RefreshCcw } from "lucide-react";
-import { NR_TARGETS, REFRESH_COOLDOWN_MILLISECONDS } from "@/lib/constants";
+import { NR_TARGETS, REFRESH_COOLDOWN_MILLISECONDS, REFRESH_COOLDOWN_MINUTES } from "@/lib/constants";
 import { performCapture, requestFreshTargetAssignment } from "@/app/actions/target";
 import { updatePlayerLastRefresh } from "@/app/actions/player";
-import { formatNumber } from "@/lib/formatNumber";
 
 // UI Components & Cards
 import { MissionBar } from "./MissionBar";
@@ -15,10 +14,10 @@ import { RequestNewTargetCard } from "./components/cards/RequestNewTargetCard";
 // Modals & Shells
 import { Modal } from "@/lib/modals/Modal";
 import { TargetInfoContent } from "./components/modals/TargetInfoModal";
-import { CaptureContent } from "./components/modals/CaptureModal";
+import { CaptureModal } from "./components/modals/CaptureModal";
 import { HunterProfileContent } from "./components/modals/HunterProfileModal";
 import { NoCharFoundModal } from "./components/modals/NoCharFoundModal";
-import { RefreshAllContent } from "./components/modals/RefreshAllModal";
+import ConfirmationModal from "@/lib/modals/ConfirmationModal";
 
 // ---------------------------------------------------------------------------
 // Page
@@ -29,10 +28,16 @@ export default function HunterPage({ convention, hunter, targets }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [capturedIds, setCapturedIds] = useState(() => new Set());
   const [score, setScore] = useState(hunter?.score ?? 0);
+  const [isInvisible, setIsInvisible] = useState(Boolean(hunter?.invisible));
   const [currentTargets, setCurrentTargets] = useState(targets);
   const [showNoCharFoundModal, setShowNoCharFoundModal] = useState(false);
   const [refreshAll, setRefreshAll] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Sync visibility state if hunter prop updates externally
+  useEffect(() => {
+    setIsInvisible(Boolean(hunter?.invisible));
+  }, [hunter?.invisible]);
 
   // Track the last refresh timestamp locally so UI updates immediately
   const [lastRefreshTime, setLastRefreshTime] = useState(
@@ -180,6 +185,13 @@ export default function HunterPage({ convention, hunter, targets }) {
       : null
   );
 
+  const handlePhotoDeleted = () => {
+    setHunterPhotoUrl(null);
+    setIsInvisible(true);
+  };
+
+  const currentHunter = hunter ? { ...hunter, invisible: isInvisible } : null;
+
   const isCooldownActive = timeLeftSeconds > 0;
   const currentInfoTarget = currentTargets.find((t) => t?.app_uid === infoTargetId);
 
@@ -197,7 +209,7 @@ export default function HunterPage({ convention, hunter, targets }) {
   return (
     <div className="bg-grain relative mx-auto max-w-[560px] bg-ink bg-repeat font-body text-parchment">
       <MissionBar
-        hunter={hunter}
+        hunter={currentHunter}
         score={score}
         photoUrl={hunterPhotoUrl}
         onOpenProfile={() => setProfileOpen(true)}
@@ -257,71 +269,48 @@ export default function HunterPage({ convention, hunter, targets }) {
       </main>
 
       {infoTargetId && currentInfoTarget && (
-        <Modal
-          labelledBy="target-info-title"
+        <TargetInfoContent
+          target={currentInfoTarget}
+          captured={capturedIds.has(currentInfoTarget.app_uid)}
+          onOpenCapture={setCaptureTarget}
           onClose={() => setInfoTargetId(null)}
-        >
-          <TargetInfoContent
-            target={currentInfoTarget}
-            captured={capturedIds.has(currentInfoTarget.app_uid)}
-            onOpenCapture={setCaptureTarget}
-            onClose={() => setInfoTargetId(null)}
-          />
-        </Modal>
+        />
       )}
 
-      {captureTarget && (
-        <Modal
-          labelledBy="capture-title"
-          onClose={() => setCaptureTarget(null)}
-        >
-          <CaptureContent
-            conventionId={convention.id}
-            hunter={hunter}
-            target={captureTarget}
-            onClose={() => setCaptureTarget(null)}
-            onSuccess={(...args) => {
-              handleCaptureSuccess(...args);
-            }}
-          />
-        </Modal>
-      )}
+      <CaptureModal
+        open={Boolean(captureTarget)}
+        conventionId={convention.id}
+        hunter={currentHunter}
+        target={captureTarget}
+        onClose={() => setCaptureTarget(null)}
+        onSuccess={handleCaptureSuccess}
+      />
 
       {profileOpen && (
-        <Modal labelledBy="hunter-profile-title" onClose={() => setProfileOpen(false)}>
-          <HunterProfileContent
-            hunter={hunter}
-            score={score}
-            photoUrl={hunterPhotoUrl}
-            onClose={() => setProfileOpen(false)}
-            onPhotoDeleted={() => setHunterPhotoUrl(null)}
-          />
-        </Modal>
+        <HunterProfileContent
+          hunter={currentHunter}
+          score={score}
+          photoUrl={hunterPhotoUrl}
+          onClose={() => setProfileOpen(false)}
+          onPhotoDeleted={handlePhotoDeleted}
+        />
       )}
 
       {showNoCharFoundModal && (
-        <Modal labelledBy="capture-title" onClose={() => setCaptureTarget(null)}>
-          <NoCharFoundModal onClose={setShowNoCharFoundModal} />
-        </Modal>
+        <NoCharFoundModal onClose={() => setShowNoCharFoundModal(false)} />
       )}
 
-      {refreshAll && (
-        <Modal
-          labelledBy="target-info-title"
-          onClose={() => {
-            setRefreshAll(null);
-          }}
-        >
-          <RefreshAllContent
-            onClose={() => {
-              setRefreshAll(null);
-            }}
-            onConfirm={() => {
-              handleTargetRefresh(convention.id, hunter.app_uid);
-            }}
-          />
-        </Modal>
-      )}
+      <ConfirmationModal
+        isOpen={Boolean(refreshAll)}
+        onClose={() => setRefreshAll(false)}
+        onConfirm={() => handleTargetRefresh(convention.id, hunter.app_uid)}
+        isLoading={isRefreshing}
+        title="Refresh entire pool?"
+        description={`Are you sure you want to refresh your entire pool? You can only do this once every ${REFRESH_COOLDOWN_MINUTES} minutes!`}
+        cancelLabel="No, I want to keep hunting my current list!"
+        confirmLabel="Yes, I understand"
+        variant="danger"
+      />
     </div>
   );
 }

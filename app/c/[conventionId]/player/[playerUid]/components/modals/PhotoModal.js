@@ -1,0 +1,87 @@
+"use client";
+
+import { useState } from "react";
+import { Modal } from "@/lib/modals/Modal";
+import ConfirmationModal from "@/lib/modals/ConfirmationModal";
+import { updatePlayerVisibility, removePlayerPhotoFromUid } from "@/app/actions/player";
+
+// ---------------------------------------------------------------------------
+// Full-size photo preview modal with built-in delete confirmation modal
+// ---------------------------------------------------------------------------
+export function PhotoModal({
+    open = true,
+    hunterId,
+    photoUrl,
+    characterName,
+    onClose,
+    onPhotoDeleted,
+}) {
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
+
+    const handleDeletePhoto = async () => {
+        if (!hunterId) return;
+
+        setIsDeletingPhoto(true);
+        try {
+            await removePlayerPhotoFromUid(hunterId);
+            await updatePlayerVisibility(hunterId, true);
+
+            if (onPhotoDeleted) {
+                await onPhotoDeleted();
+            }
+
+            setShowDeleteConfirm(false);
+            onClose?.();
+        } catch (err) {
+            console.error("Failed to delete photo:", err);
+        } finally {
+            setIsDeletingPhoto(false);
+        }
+    };
+
+    const headingText = characterName ? `${characterName} photo` : "Character photo";
+
+    return (
+        <>
+            {open && photoUrl && (
+                <Modal labelledBy="photo-modal-title" onClose={onClose}>
+                    <h2 id="photo-modal-title" className="sr-only">
+                        {headingText}
+                    </h2>
+
+                    <div className="flex max-h-[70vh] w-full items-center justify-center overflow-hidden rounded-xl">
+                        <img
+                            src={photoUrl}
+                            alt={characterName || "Player photo"}
+                            className="max-h-[70vh] w-auto max-w-full object-contain rounded-xl"
+                        />
+                    </div>
+
+                    <div className="mt-4 flex w-full justify-end">
+                        <button
+                            type="button"
+                            onClick={() => setShowDeleteConfirm(true)}
+                            className="rounded-xl bg-red-600/80 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600"
+                        >
+                            Delete my photo
+                        </button>
+                    </div>
+                </Modal>
+            )}
+
+            {/* Rendered after PhotoModal so it layers on top when opened */}
+            <ConfirmationModal
+                isOpen={showDeleteConfirm}
+                onClose={() => !isDeletingPhoto && setShowDeleteConfirm(false)}
+                onConfirm={handleDeletePhoto}
+                title="Delete your photo?"
+                description="Are you sure you want to delete your photo? It is currently not possible to reupload a photo, so you will be put in invisible mode."
+                confirmLabel="Yes, delete it"
+                cancelLabel="No, keep photo"
+                isLoading={isDeletingPhoto}
+                variant="danger"
+            />
+        </>
+    );
+}

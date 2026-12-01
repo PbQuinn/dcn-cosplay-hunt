@@ -134,14 +134,12 @@ export default function AdminDashboard({ convention }) {
 
       {/* Target Info Modal for Admin */}
       {selectedTarget && (
-        <Modal labelledBy="target-info-title" onClose={handleCloseModal}>
-          <TargetInfoContent
-            target={selectedTarget}
-            onClose={handleCloseModal}
-            isAdmin={true}
-            onUpdateTarget={handleUpdateTarget}
-          />
-        </Modal>
+        <TargetInfoContent
+          target={selectedTarget}
+          onClose={handleCloseModal}
+          isAdmin={true}
+          onUpdateTarget={handleUpdateTarget}
+        />
       )}
     </div>
   );
