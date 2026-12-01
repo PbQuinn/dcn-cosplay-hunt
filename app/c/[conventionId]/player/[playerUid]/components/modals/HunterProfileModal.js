@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Eyebrow } from "../ui/Eyebrow";
 import Avatar from "../ui/Avatar";
-import { ModalCloseButton } from "@/lib/modals/Modal";
+import { Modal } from "@/lib/modals/Modal";
 import { updatePlayerVisibility, removePlayerPhotoFromUid } from "@/app/actions/player";
 import { DetailRow } from "../ui/DetailedRow";
 import ConfirmationModal from "@/lib/modals/ConfirmationModal";
@@ -13,7 +13,7 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
     const [showConfirm, setShowConfirm] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [showPhotoModal, setShowPhotoModal] = useState(false);
-    const [currentVisibilityStatus, setCurrentVisibilityStatus] = useState(hunter?.invisible);
+    const [currentVisibilityStatus, setCurrentVisibilityStatus] = useState(Boolean(hunter?.invisible));
     const [isUpdating, setIsUpdating] = useState(false);
     const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
 
@@ -22,12 +22,8 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
 
         setIsUpdating(true);
         try {
-            const data = await updatePlayerVisibility(hunter.id, status);
-
-            // Update local state so UI updates immediately
+            await updatePlayerVisibility(hunter.id, status);
             setCurrentVisibilityStatus(status);
-
-            // Close the confirmation modal on success
             setShowConfirm(false);
         } catch (err) {
             console.error("Failed to update status:", err);
@@ -42,9 +38,8 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
         setIsDeletingPhoto(true);
         try {
             await removePlayerPhotoFromUid(hunter.id);
-            await updateVisibilityStatus(true); // Set the player to invisible after deleting the photo
+            await updateVisibilityStatus(true);
 
-            // Call the parent callback to clear the state across the entire page
             if (onPhotoDeleted) {
                 onPhotoDeleted();
             }
@@ -58,56 +53,62 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
         }
     };
 
+    const isVisible = !currentVisibilityStatus;
+
     return (
-        <div className="relative">
-            <ModalCloseButton onClose={onClose} />
-            <div className="mb-3.5 flex items-center gap-3.5">
-                {!hunter.invisible ? (
-                    <button
-                        type="button"
-                        onClick={() => photoUrl && setShowPhotoModal(true)}
-                        className="focus:outline-none focus:ring-2 focus:ring-parchment/50 rounded-2xl transition-transform active:scale-95"
-                        title="Click to expand photo"
-                    >
+        <>
+            <Modal labelledBy="hunter-profile-title" onClose={onClose}>
+                <div className="mb-3.5 flex items-center gap-3.5 pr-8">
+                    {isVisible && photoUrl ? (
+                        <button
+                            type="button"
+                            onClick={() => setShowPhotoModal(true)}
+                            className="rounded-2xl transition-transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-parchment/50"
+                            title="Click to expand photo"
+                        >
+                            <Avatar
+                                src={photoUrl}
+                                name={hunter.character}
+                                className="h-16 w-16 cursor-pointer rounded-2xl text-lg transition-opacity hover:opacity-90"
+                            />
+                        </button>
+                    ) : (
                         <Avatar
                             src={photoUrl}
                             name={hunter.character}
-                            className="h-16 w-16 rounded-2xl text-lg cursor-pointer hover:opacity-90 transition-opacity"
+                            className="h-16 w-16 rounded-2xl text-lg"
                         />
-                    </button>) : (
-                    <Avatar
-                        src={photoUrl}
-                        name={hunter.character}
-                        className="h-16 w-16 rounded-2xl text-lg cursor-pointer hover:opacity-90 transition-opacity"
-                    />
-                )}
-                <div>
-                    <Eyebrow>{hunter.series || "Invisible"}</Eyebrow>
-                    <h2
-                        id="hunter-profile-title"
-                        className="font-display text-[28px] leading-tight text-parchment"
-                    >
-                        {hunter.character || hunter.name}
-                    </h2>
+                    )}
+
+                    <div>
+                        <Eyebrow>{currentVisibilityStatus ? "Invisible" : hunter.series || "Active"}</Eyebrow>
+                        <h2
+                            id="hunter-profile-title"
+                            className="font-display text-[28px] leading-tight text-parchment"
+                        >
+                            {hunter.character || hunter.name}
+                        </h2>
+                    </div>
                 </div>
-            </div>
 
-            {hunter.description && (
-                <p className="mb-4 font-body text-[15px] italic leading-relaxed text-parchment/90">
-                    "{hunter.description}"
-                </p>
-            )}
+                {hunter.description && (
+                    <p className="mb-4 font-body text-[15px] italic leading-relaxed text-parchment/90">
+                        &ldquo;{hunter.description}&rdquo;
+                    </p>
+                )}
 
-            <dl className="divide-y divide-parchment/10 border-t border-parchment/10">
-                <DetailRow label="Hunter" value={hunter.name} />
-                <DetailRow label="Code" value={hunter?.code ? String(hunter.code).padStart(4, "0") : "----"} />
-                <DetailRow label="Score" value={score} />
-                <DetailRow label="Contact" value={hunter.contact || "—"} />
-            </dl>
+                <dl className="divide-y divide-parchment/10 border-t border-parchment/10">
+                    <DetailRow label="Hunter" value={hunter.name} />
+                    <DetailRow
+                        label="Code"
+                        value={hunter?.code ? String(hunter.code).padStart(4, "0") : "----"}
+                    />
+                    <DetailRow label="Score" value={score} />
+                    <DetailRow label="Contact" value={hunter.contact || "—"} />
+                </dl>
 
-            {!hunter.invisible && (
-                <div className="mt-2 flex justify-center">
-                    <a href="#">
+                {isVisible && (
+                    <div className="mt-4 flex justify-center">
                         <button
                             type="button"
                             className="btn-primary px-5 py-2.5 text-sm"
@@ -115,9 +116,9 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                         >
                             Go invisible
                         </button>
-                    </a>
-                </div>
-            )}
+                    </div>
+                )}
+            </Modal>
 
             {/* Visibility Confirmation Modal */}
             <ConfirmationModal
@@ -153,6 +154,6 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                 onClose={() => setShowPhotoModal(false)}
                 onDeleteClick={() => setShowDeleteConfirm(true)}
             />
-        </div>
+        </>
     );
 }

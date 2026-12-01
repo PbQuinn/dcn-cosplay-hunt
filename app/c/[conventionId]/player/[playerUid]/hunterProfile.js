@@ -279,15 +279,13 @@ export default function HunterPage({ convention, hunter, targets }) {
       />
 
       {profileOpen && (
-        <Modal labelledBy="hunter-profile-title" onClose={() => setProfileOpen(false)}>
-          <HunterProfileContent
-            hunter={hunter}
-            score={score}
-            photoUrl={hunterPhotoUrl}
-            onClose={() => setProfileOpen(false)}
-            onPhotoDeleted={() => setHunterPhotoUrl(null)}
-          />
-        </Modal>
+        <HunterProfileContent
+          hunter={hunter}
+          score={score}
+          photoUrl={hunterPhotoUrl}
+          onClose={() => setProfileOpen(false)}
+          onPhotoDeleted={() => setHunterPhotoUrl(null)}
+        />
       )}
 
       {showNoCharFoundModal && (
