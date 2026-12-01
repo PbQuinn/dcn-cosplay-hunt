@@ -13,6 +13,7 @@ export async function createConvention(formData) {
 
   // Required fields
   const name = formData.get("name");
+  const venue = formData.get("venue");
   const rawStartDate = formData.get("start_date")?.toString() || "";
   const rawEndDate = formData.get("end_date")?.toString() || "";
 
@@ -25,39 +26,12 @@ export async function createConvention(formData) {
 
   // Optional fields
   const theme = formData.get("theme");
-  const venue = formData.get("venue");
   const address = formData.get("address");
   const stand_location = formData.get("stand_location");
   const logo = formData.get("logo");
 
   const conventionId = randomUUID();
-  let logoPath = null;
-
-  // Upload logo
-  if (logo instanceof File) {
-    const uploadStartTime = performance.now();
-
-    const extension = logo.name.split(".").pop()?.toLowerCase() || "jpg";
-    logoPath = `${conventionId}.${extension}`;
-
-    const arrayBuffer = await logo.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    const { error: uploadError } = await supabase.storage
-      .from("convention-logos")
-      .upload(logoPath, buffer, {
-        contentType: logo.type,
-        cacheControl: "3600",
-        upsert: false,
-      });
-
-    const uploadDuration = (performance.now() - uploadStartTime).toFixed(2);
-
-    if (uploadError) {
-      console.error(`%c[createConvention:${reqId}] Photo Upload Failed (${uploadDuration}ms):`, errorStyle, uploadError);
-      throw new Error("Could not upload photo.");
-    }
-  }
+  const logoPath = await createConventionLogo(conventionId, logo);
 
   const newRow = {
     id: conventionId,
@@ -83,7 +57,112 @@ export async function createConvention(formData) {
   }
 }
 
+async function createConventionLogo(conventionId, logo) {
+  if (!(logo instanceof File) || logo.size === 0) {
+    return null;
+  }
+
+  const extension = logo.name.split(".").pop()?.toLowerCase() || "jpg";
+  const logoPath = `${conventionId}.${extension}`;
+
+  const arrayBuffer = await logo.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+
+  const { error: uploadError } = await supabase.storage
+    .from("convention-logos")
+    .upload(logoPath, buffer, {
+      contentType: logo.type,
+      cacheControl: "3600",
+      upsert: false,
+    });
+
+  if (uploadError) {
+    console.error(
+      `%c[createConventionLogo] Photo Upload Failed:`,
+      uploadError
+    );
+    throw new Error("Could not upload photo.");
+  }
+
+  return logoPath;
+}
+
 // Update convention data
+export async function updateConvention(conventionId, formData) {
+  // Required fields
+  const name = formData.get("name");
+  const venue = formData.get("venue");
+  const rawStartDate = formData.get("start_date")?.toString() || "";
+  const rawEndDate = formData.get("end_date")?.toString() || "";
+
+  const start_date = zonedDateTimeToUtcIso(rawStartDate);
+  const end_date = zonedDateTimeToUtcIso(rawEndDate);
+
+  // Optional fields
+  const theme = formData.get("theme");
+  const address = formData.get("address");
+  const stand_location = formData.get("stand_location");
+  const logo = formData.get("logo");
+
+  const logoPath = await updateConventionLogo(conventionId, logo);
+
+  const updates = {
+    name: name?.toString().trim() || "",
+    start_date,
+    end_date,
+    theme: theme?.toString().trim() || "",
+    venue: venue?.toString().trim() || "",
+    address: address?.toString().trim() || "",
+    stand_location: stand_location?.toString().trim() || "",
+    logo_url: logoPath,
+  };
+
+  const { error } = await supabase.from("conventions").update(updates).eq("id", conventionId);
+  if (error) {
+    console.error(`%c[updateConvention] DB Update Failed:`, error);
+    throw new Error("Could not update convention.");
+  }
+}
+
+export async function updateConventionLogo(conventionId, logo) {
+  if (!conventionId) {
+    throw new Error("Convention ID is required.");
+  }
+
+  if (!(logo instanceof File) || logo.size === 0) {
+    return null;
+  }
+
+  // 1. Check if a logo path already exists for this convention ID
+  const existingConvention = await loadConvention(conventionId);
+  if (!existingConvention) {
+    throw new Error(`Convention not found: ${conventionId}`);
+  }
+
+  // 2. Delete the existing logo first if one exists
+  if (existingConvention.logo_url) {
+    const deleteError = await removeConventionLogo(conventionId);
+    if (deleteError) {
+      throw new Error("Could not delete existing convention logo.");
+    }
+  }
+
+  // 3. Upload the new logo
+  const newLogoPath = await createConventionLogo(conventionId, logo);
+
+  // 4. Update logo_url in the database
+  const { error: updateError } = await supabase
+    .from("conventions")
+    .update({ logo_url: newLogoPath })
+    .eq("id", conventionId);
+
+  if (updateError) {
+    console.error(`%c[updateConventionLogo] DB Update Failed:`, updateError);
+    throw new Error("Could not update convention logo_url.");
+  }
+
+  return newLogoPath;
+}
 
 // Remove convention data
 export async function removeConventionLogo(conventionId) {

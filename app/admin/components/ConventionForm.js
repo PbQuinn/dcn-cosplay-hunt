@@ -103,7 +103,6 @@ export default function ConventionForm({ onConventionCreated }) {
                         className="field-input"
                         value={form.address}
                         onChange={(e) => setForm({ ...form, address: e.target.value })}
-                        required
                     />
                 </div>
                 <div>
