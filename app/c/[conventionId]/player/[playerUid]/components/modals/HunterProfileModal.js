@@ -4,18 +4,16 @@ import { useState } from "react";
 import { Eyebrow } from "../ui/Eyebrow";
 import Avatar from "../ui/Avatar";
 import { Modal } from "@/lib/modals/Modal";
-import { updatePlayerVisibility, removePlayerPhotoFromUid } from "@/app/actions/player";
+import { updatePlayerVisibility } from "@/app/actions/player";
 import { DetailRow } from "../ui/DetailedRow";
 import ConfirmationModal from "@/lib/modals/ConfirmationModal";
 import { PhotoModal } from "./PhotoModal";
 
 export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhotoDeleted }) {
     const [showConfirm, setShowConfirm] = useState(false);
-    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [showPhotoModal, setShowPhotoModal] = useState(false);
     const [currentVisibilityStatus, setCurrentVisibilityStatus] = useState(Boolean(hunter?.invisible));
     const [isUpdating, setIsUpdating] = useState(false);
-    const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
 
     const updateVisibilityStatus = async (status) => {
         if (!hunter?.id) return;
@@ -32,24 +30,10 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
         }
     };
 
-    const handleDeletePhoto = async () => {
-        if (!hunter?.id) return;
-
-        setIsDeletingPhoto(true);
-        try {
-            await removePlayerPhotoFromUid(hunter.id);
-            await updateVisibilityStatus(true);
-
-            if (onPhotoDeleted) {
-                onPhotoDeleted();
-            }
-
-            setShowDeleteConfirm(false);
-            setShowPhotoModal(false);
-        } catch (err) {
-            console.error("Failed to delete photo:", err);
-        } finally {
-            setIsDeletingPhoto(false);
+    const handlePhotoDeleted = async () => {
+        setCurrentVisibilityStatus(true);
+        if (onPhotoDeleted) {
+            await onPhotoDeleted();
         }
     };
 
@@ -133,26 +117,14 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                 variant="danger"
             />
 
-            {/* Delete Photo Confirmation Modal */}
-            <ConfirmationModal
-                isOpen={showDeleteConfirm}
-                onClose={() => !isDeletingPhoto && setShowDeleteConfirm(false)}
-                onConfirm={handleDeletePhoto}
-                title="Delete your photo?"
-                description="Are you sure you want to delete your photo? It is currently not possible to reupload a photo, so you will be put in invisible mode."
-                confirmLabel="Yes, delete it"
-                cancelLabel="No, keep photo"
-                isLoading={isDeletingPhoto}
-                variant="danger"
-            />
-
-            {/* Full Photo Modal */}
+            {/* Full Photo Modal (includes delete confirmation modal) */}
             <PhotoModal
                 open={showPhotoModal}
+                hunterId={hunter?.id}
                 photoUrl={photoUrl}
                 characterName={hunter?.character}
                 onClose={() => setShowPhotoModal(false)}
-                onDeleteClick={() => setShowDeleteConfirm(true)}
+                onPhotoDeleted={handlePhotoDeleted}
             />
         </>
     );

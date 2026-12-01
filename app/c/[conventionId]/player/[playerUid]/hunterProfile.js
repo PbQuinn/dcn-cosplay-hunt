@@ -28,10 +28,16 @@ export default function HunterPage({ convention, hunter, targets }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [capturedIds, setCapturedIds] = useState(() => new Set());
   const [score, setScore] = useState(hunter?.score ?? 0);
+  const [isInvisible, setIsInvisible] = useState(Boolean(hunter?.invisible));
   const [currentTargets, setCurrentTargets] = useState(targets);
   const [showNoCharFoundModal, setShowNoCharFoundModal] = useState(false);
   const [refreshAll, setRefreshAll] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Sync visibility state if hunter prop updates externally
+  useEffect(() => {
+    setIsInvisible(Boolean(hunter?.invisible));
+  }, [hunter?.invisible]);
 
   // Track the last refresh timestamp locally so UI updates immediately
   const [lastRefreshTime, setLastRefreshTime] = useState(
@@ -179,6 +185,13 @@ export default function HunterPage({ convention, hunter, targets }) {
       : null
   );
 
+  const handlePhotoDeleted = () => {
+    setHunterPhotoUrl(null);
+    setIsInvisible(true);
+  };
+
+  const currentHunter = hunter ? { ...hunter, invisible: isInvisible } : null;
+
   const isCooldownActive = timeLeftSeconds > 0;
   const currentInfoTarget = currentTargets.find((t) => t?.app_uid === infoTargetId);
 
@@ -196,7 +209,7 @@ export default function HunterPage({ convention, hunter, targets }) {
   return (
     <div className="bg-grain relative mx-auto max-w-[560px] bg-ink bg-repeat font-body text-parchment">
       <MissionBar
-        hunter={hunter}
+        hunter={currentHunter}
         score={score}
         photoUrl={hunterPhotoUrl}
         onOpenProfile={() => setProfileOpen(true)}
@@ -272,7 +285,7 @@ export default function HunterPage({ convention, hunter, targets }) {
       <CaptureModal
         open={Boolean(captureTarget)}
         conventionId={convention.id}
-        hunter={hunter}
+        hunter={currentHunter}
         target={captureTarget}
         onClose={() => setCaptureTarget(null)}
         onSuccess={handleCaptureSuccess}
@@ -280,11 +293,11 @@ export default function HunterPage({ convention, hunter, targets }) {
 
       {profileOpen && (
         <HunterProfileContent
-          hunter={hunter}
+          hunter={currentHunter}
           score={score}
           photoUrl={hunterPhotoUrl}
           onClose={() => setProfileOpen(false)}
-          onPhotoDeleted={() => setHunterPhotoUrl(null)}
+          onPhotoDeleted={handlePhotoDeleted}
         />
       )}
 
