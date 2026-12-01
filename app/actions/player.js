@@ -173,67 +173,103 @@ export async function updatePlayerVisibility(playerUid, status) {
 
 // Remove player data
 export async function removePlayerPhotoFromUid(playerUid) {
-    const { player, fetchError } = await loadPlayerFromUid(playerUid);
+    try {
+        const loadResult = await loadPlayerFromUid(playerUid);
+        const { player, fetchError } = loadResult || {};
 
-    if (fetchError) throw new Error(fetchError.message);
+        if (fetchError) {
+            console.error(`❌ [removePlayerPhotoFromUid] Fetch error:`, fetchError);
+            throw new Error(fetchError.message);
+        }
 
-    const imagePath = player?.image_url;
+        const imagePath = player?.image_url;
 
-    const [{ data, error: updateError }, storageError] = await Promise.all([
-        supabase
-            .from("players")
-            .update({ image_url: null })
-            .eq("id", playerUid)
-            .select()
-            .single(),
-        deletePhotoFromStorage(imagePath),
-    ]);
+        const [{ data, error: updateError }, storageError] = await Promise.all([
+            supabase
+                .from("players")
+                .update({ image_url: null })
+                .eq("id", playerUid)
+                .select()
+                .single(),
+            deletePhotoFromStorage(imagePath),
+        ]);
 
-    if (updateError) throw new Error(updateError.message);
-    return {data, storageError};
+        if (updateError) {
+            console.error(`❌ [removePlayerPhotoFromUid:] DB update failed:`, {
+                code: updateError.code,
+                message: updateError.message,
+                details: updateError.details,
+                hint: updateError.hint,
+            });
+            throw new Error(updateError.message);
+        }
+        return { data, storageError };
+    } catch (err) {
+        console.error(`❌ [removePlayerPhotoFromUid:] Unhandled error:`, err);
+        throw err;
+    } finally {
+        console.groupEnd();
+    }
 }
 
 export async function removePlayerPhotoFromPath(imagePath) {
-    if (!imagePath) return { data: null, storageError: null };
+    try {
+        if (!imagePath) {
+            return { data: null, storageError: null };
+        }
 
-    const [{ data, error: updateError }, storageError] = await Promise.all([
-        supabase
-            .from("players")
-            .update({ image_url: null })
-            .eq("image_url", imagePath)
-            .select(),
-        deletePhotoFromStorage(imagePath),
-    ]);
+        const [{ data, error: updateError }, storageError] = await Promise.all([
+            supabase
+                .from("players")
+                .update({ image_url: null })
+                .eq("image_url", imagePath)
+                .select(),
+            deletePhotoFromStorage(imagePath),
+        ]);
 
-    if (updateError) throw new Error(updateError.message);
+        if (updateError) {
+            console.error(`❌ [removePlayerPhotoFromPath:] DB update failed:`, {
+                code: updateError.code,
+                message: updateError.message,
+                details: updateError.details,
+                hint: updateError.hint,
+            });
+            throw new Error(updateError.message);
+        }
 
-    return { data, storageError };
+        return { data, storageError };
+    } catch (err) {
+        console.error(`❌ [removePlayerPhotoFromPath:] Unhandled error:`, err);
+        throw err;
+    }
 }
 
 async function deletePhotoFromStorage(imagePath) {
-    if (!imagePath) return null;
+    try {
+        if (!imagePath) {
+            return null;
+        }
 
-    const { error } = await supabase.storage
-        .from("hunter-photos")
-        .remove([imagePath]);
+        const { data, error } = await supabase.storage
+            .from("hunter-photos")
+            .remove([imagePath]);
 
-    if (error) {
-        console.error("Failed to delete photo from storage:", error.message);
-        return error;
+        if (error) {
+            console.error(`❌ [deletePhotoFromStorage] Failed to delete photo from storage:`, error.message);
+            return error;
+        }
+
+        return null;
+    } finally {
     }
-
-    return null;
 }
 
 export async function removePlayers(conventionId) {
     try {
-        // 1. Load players to retrieve their image_url paths
-        const { data: players, error: fetchError } = await loadPlayers(conventionId);
+        // 1. loadPlayers returns an array directly
+        const players = await loadPlayers(conventionId);
 
-        if (fetchError) {
-            console.error("Failed to fetch player photos before deletion:", fetchError.message);
-        } else if (players && players.length > 0) {
-            // Delete storage files concurrently
+        if (Array.isArray(players) && players.length > 0) {
             const photoPromises = players
                 .map((p) => p.image_url)
                 .filter(Boolean)
