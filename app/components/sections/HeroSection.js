@@ -8,7 +8,7 @@ import {
     getCountdownParts,
 } from "@/lib/formatDateTime";
 
-export default function HeroSection({ convention, hunter, onJoinClick }) {
+export default function HeroSection({ convention, hunter, onJoinClick, onOpenRecoveryModal }) {
     const [imgError, setImgError] = useState(false);
 
     const formattedDate = formatTextDate(convention?.start_date);
