@@ -173,6 +173,8 @@ export async function removeConventionLogo(conventionId) {
     .from("convention-logos")
     .remove([convention.logo_url]);
 
+  await removeConventionLogoPath(conventionId);
+
   if (error) {
     console.error("Failed to delete convention logo from storage:", error.message);
   }
@@ -207,6 +209,17 @@ export async function removeConvention(conventionId) {
     console.error("Failed to delete convention:", error.message);
   }
   return error;
+}
+
+export async function removeConventionLogoPath(conventionId) {
+  const { data, error } = await supabase
+    .from("conventions")
+    .update({ logo_url: null })
+    .eq("id", conventionId)
+    .select();
+
+  if (error) throw new Error(error.message);
+  return data;
 }
 
 // Load convention data
