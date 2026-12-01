@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { RefreshCcw } from "lucide-react";
-import { NR_TARGETS, REFRESH_COOLDOWN_MILLISECONDS } from "@/lib/constants";
+import { NR_TARGETS, REFRESH_COOLDOWN_MILLISECONDS, REFRESH_COOLDOWN_MINUTES } from "@/lib/constants";
 import { performCapture, requestFreshTargetAssignment } from "@/app/actions/target";
 import { updatePlayerLastRefresh } from "@/app/actions/player";
-import { formatNumber } from "@/lib/formatNumber";
 
 // UI Components & Cards
 import { MissionBar } from "./MissionBar";
@@ -18,7 +17,7 @@ import { TargetInfoContent } from "./components/modals/TargetInfoModal";
 import { CaptureContent } from "./components/modals/CaptureModal";
 import { HunterProfileContent } from "./components/modals/HunterProfileModal";
 import { NoCharFoundModal } from "./components/modals/NoCharFoundModal";
-import { RefreshAllContent } from "./components/modals/RefreshAllModal";
+import ConfirmationModal from "@/lib/modals/ConfirmationModal";
 
 // ---------------------------------------------------------------------------
 // Page
@@ -305,23 +304,17 @@ export default function HunterPage({ convention, hunter, targets }) {
         </Modal>
       )}
 
-      {refreshAll && (
-        <Modal
-          labelledBy="target-info-title"
-          onClose={() => {
-            setRefreshAll(null);
-          }}
-        >
-          <RefreshAllContent
-            onClose={() => {
-              setRefreshAll(null);
-            }}
-            onConfirm={() => {
-              handleTargetRefresh(convention.id, hunter.app_uid);
-            }}
-          />
-        </Modal>
-      )}
+      <ConfirmationModal
+        isOpen={Boolean(refreshAll)}
+        onClose={() => setRefreshAll(false)}
+        onConfirm={() => handleTargetRefresh(convention.id, hunter.app_uid)}
+        isLoading={isRefreshing}
+        title="Refresh entire pool?"
+        description={`Are you sure you want to refresh your entire pool? You can only do this once every ${REFRESH_COOLDOWN_MINUTES} minutes!`}
+        cancelLabel="No, I want to keep hunting my current list!"
+        confirmLabel="Yes, I understand"
+        variant="danger"
+      />
     </div>
   );
 }
