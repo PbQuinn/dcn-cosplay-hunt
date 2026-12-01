@@ -299,9 +299,7 @@ export default function HunterPage({ convention, hunter, targets }) {
       )}
 
       {showNoCharFoundModal && (
-        <Modal labelledBy="capture-title" onClose={() => setCaptureTarget(null)}>
-          <NoCharFoundModal onClose={setShowNoCharFoundModal} />
-        </Modal>
+        <NoCharFoundModal onClose={() => setShowNoCharFoundModal(false)} />
       )}
 
       <ConfirmationModal
