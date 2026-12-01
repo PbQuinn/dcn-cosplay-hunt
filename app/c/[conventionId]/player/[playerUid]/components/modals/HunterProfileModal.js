@@ -7,6 +7,7 @@ import { ModalCloseButton } from "@/lib/modals/Modal";
 import { updatePlayerVisibility, removePlayerPhotoFromUid } from "@/app/actions/player";
 import { DetailRow } from "../ui/DetailedRow";
 import ConfirmationModal from "@/lib/modals/ConfirmationModal";
+import { PhotoModal } from "./PhotoModal";
 
 export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhotoDeleted }) {
     const [showConfirm, setShowConfirm] = useState(false);
@@ -145,44 +146,13 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
             />
 
             {/* Full Photo Modal */}
-            {showPhotoModal && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
-                    onClick={() => setShowPhotoModal(false)}
-                >
-                    <div
-                        className="relative flex flex-col items-center max-w-lg w-full bg-[#1e2342] p-4 pt-10 rounded-2xl border border-parchment/10 shadow-2xl"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <button
-                            type="button"
-                            onClick={() => setShowPhotoModal(false)}
-                            className="absolute top-3 right-4 text-parchment/60 hover:text-parchment text-xl leading-none"
-                            aria-label="Close photo"
-                        >
-                            ✕
-                        </button>
-
-                        <div className="w-full max-h-[70vh] flex items-center justify-center overflow-hidden rounded-xl">
-                            <img
-                                src={photoUrl}
-                                alt={hunter.character}
-                                className="max-h-[70vh] w-auto max-w-full object-contain rounded-xl"
-                            />
-                        </div>
-
-                        <div className="w-full flex justify-end mt-4">
-                            <button
-                                type="button"
-                                onClick={() => setShowDeleteConfirm(true)}
-                                className="px-4 py-2 text-sm rounded-xl bg-red-600/80 hover:bg-red-600 text-white font-medium transition-colors"
-                            >
-                                Delete my photo
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <PhotoModal
+                open={showPhotoModal}
+                photoUrl={photoUrl}
+                characterName={hunter?.character}
+                onClose={() => setShowPhotoModal(false)}
+                onDeleteClick={() => setShowDeleteConfirm(true)}
+            />
         </div>
     );
 }
