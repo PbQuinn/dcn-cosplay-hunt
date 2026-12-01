@@ -6,6 +6,7 @@ import Avatar from "../ui/Avatar";
 import { ModalCloseButton } from "@/lib/modals/Modal";
 import { updatePlayerVisibility, removePlayerPhotoFromUid } from "@/app/actions/player";
 import { DetailRow } from "../ui/DetailedRow";
+import ConfirmationModal from "@/lib/modals/ConfirmationModal";
 
 export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhotoDeleted }) {
     const [showConfirm, setShowConfirm] = useState(false);
@@ -108,47 +109,17 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
             )}
 
             {/* Visibility Confirmation Modal */}
-            {showConfirm && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-                    onClick={() => setShowConfirm(false)}
-                >
-                    <div
-                        className="relative w-full max-w-sm rounded-2xl bg-[#1e2342] p-6 text-center shadow-xl border border-parchment/10"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <button
-                            type="button"
-                            onClick={() => setShowConfirm(false)}
-                            className="absolute top-4 right-4 text-parchment/60 hover:text-parchment text-lg leading-none"
-                            aria-label="Close modal"
-                        >
-                            ✕
-                        </button>
-
-                        <p className="font-body text-base text-parchment mt-2 mb-6">
-                            Are you sure you want to go invisible? It is currently not possible to return to visible mode.
-                        </p>
-
-                        <div className="flex items-center justify-center gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setShowConfirm(false)}
-                                className="px-4 py-2 text-sm rounded-xl border border-parchment/20 text-parchment/80 hover:bg-parchment/10 transition-colors"
-                            >
-                                No, take me back!
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => updateVisibilityStatus(true)}
-                                className="px-4 py-2 text-sm rounded-xl bg-red-600/80 hover:bg-red-600 text-white font-medium transition-colors"
-                            >
-                                Yes, I understand
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmationModal
+                isOpen={showConfirm}
+                onClose={() => !isUpdating && setShowConfirm(false)}
+                onConfirm={() => updateVisibilityStatus(true)}
+                title="Go invisible?"
+                description="Are you sure you want to go invisible? It is currently not possible to return to visible mode."
+                confirmLabel="Yes, I understand"
+                cancelLabel="No, take me back!"
+                isLoading={isUpdating}
+                variant="danger"
+            />
 
             {/* Delete Photo Confirmation Modal */}
             {showDeleteConfirm && (
