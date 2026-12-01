@@ -78,7 +78,13 @@ export function TargetInfoContent({
     };
 
     return (
-        <Modal labelledBy="target-info-title" onClose={onClose}>
+        <Modal
+            labelledBy="target-info-title"
+            onClose={onClose}
+            backdropClassName="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+            panelClassName="relative max-h-[86vh] w-full max-w-md overflow-y-auto rounded-3xl border border-parchment/10 bg-ink-light px-6 pb-5 pt-12"
+            handleClassName=""
+        >
             <div className="pt-1">
                 <div className="mb-4 flex aspect-[16/11] w-full items-center justify-center overflow-hidden rounded-2xl bg-ink">
                     {showImage ? (
