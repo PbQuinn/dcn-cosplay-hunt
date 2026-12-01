@@ -340,11 +340,12 @@ export async function loadPlayerFromRecovery(recoveryCode) {
         .eq("recovery_code", recoveryCode)
         .single();
 
-    if (error) {
+    if (error || !player?.app_uid) {
         console.error("Supabase Query Error:", error);
+        throw new Error("Invalid recovery code.");
     }
 
-    return player, error;
+    return player.app_uid;
 }
 
 export async function loadPlayerFromPhoto(photoPath) {
