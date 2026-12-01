@@ -41,7 +41,13 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
 
     return (
         <>
-            <Modal labelledBy="hunter-profile-title" onClose={onClose}>
+            <Modal
+                labelledBy="hunter-profile-title"
+                onClose={onClose}
+                backdropClassName="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+                panelClassName="relative max-h-[86vh] w-full max-w-md overflow-y-auto rounded-3xl border border-parchment/10 bg-ink-light px-6 py-5"
+                handleClassName=""
+            >
                 <div className="mb-3.5 flex items-center gap-3.5 pr-8">
                     {isVisible && photoUrl ? (
                         <button

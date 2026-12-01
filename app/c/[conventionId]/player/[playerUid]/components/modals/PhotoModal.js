@@ -45,7 +45,13 @@ export function PhotoModal({
     return (
         <>
             {open && photoUrl && (
-                <Modal labelledBy="photo-modal-title" onClose={onClose}>
+                <Modal
+                    labelledBy="photo-modal-title"
+                    onClose={onClose}
+                    backdropClassName="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+                    panelClassName="relative max-h-[86vh] w-full max-w-md overflow-y-auto rounded-3xl border border-parchment/10 bg-ink-light px-6 py-5"
+                    handleClassName=""
+                >
                     <h2 id="photo-modal-title" className="sr-only">
                         {headingText}
                     </h2>
