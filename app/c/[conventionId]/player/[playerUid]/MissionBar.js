@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { UserRound, ChevronRight, Minus, Check, X } from "lucide-react";
 import Avatar from "./components/ui/Avatar";
 
@@ -32,6 +33,8 @@ export function MissionBar({ hunter, score, photoUrl, onOpenProfile }) {
     const status = APPROVAL_STATUS[hunter?.approved] ?? APPROVAL_STATUS[0];
     const StatusIcon = status.Icon;
 
+    const [currentVisibilityStatus, setCurrentVisibilityStatus] = useState(Boolean(hunter?.invisible));
+
     return (
         <header className="sticky top-0 z-30 flex items-center gap-2.5 border-b border-parchment/10 bg-ink/90 px-4 pb-2.5 pt-[calc(10px+env(safe-area-inset-top))] backdrop-blur-md">
             <button
@@ -40,8 +43,8 @@ export function MissionBar({ hunter, score, photoUrl, onOpenProfile }) {
                 className="flex cursor-pointer items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flare/50"
             >
                 <Avatar
-                    src={photoUrl}
-                    name={hunter?.character}
+                    src={currentVisibilityStatus ? null : photoUrl}
+                    name={currentVisibilityStatus ? hunter?.name : hunter?.character}
                     className="h-9 w-9 rounded-full text-[11px]"
                 />
                 <span className="rounded-lg border border-parchment/10 bg-ink-light px-2.5 py-1 font-mono text-[15px] tracking-wide text-parchment">

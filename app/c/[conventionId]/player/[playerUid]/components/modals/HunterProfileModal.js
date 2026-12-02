@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Eyebrow } from "../ui/Eyebrow";
 import Avatar from "../ui/Avatar";
 import { Modal } from "@/lib/modals/Modal";
@@ -37,8 +38,6 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
         }
     };
 
-    const isVisible = !currentVisibilityStatus;
-
     return (
         <>
             <Modal
@@ -49,7 +48,7 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                 handleClassName=""
             >
                 <div className="mb-3.5 flex items-center gap-3.5 pr-8">
-                    {isVisible && photoUrl ? (
+                    {!currentVisibilityStatus && photoUrl ? (
                         <button
                             type="button"
                             onClick={() => setShowPhotoModal(true)}
@@ -57,15 +56,15 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                             title="Click to expand photo"
                         >
                             <Avatar
-                                src={photoUrl}
+                                src={currentVisibilityStatus ? null : photoUrl}
                                 name={hunter.character}
                                 className="h-16 w-16 cursor-pointer rounded-2xl text-lg transition-opacity hover:opacity-90"
                             />
                         </button>
                     ) : (
                         <Avatar
-                            src={photoUrl}
-                            name={hunter.character}
+                            src={currentVisibilityStatus ? null : photoUrl}
+                            name={hunter.name}
                             className="h-16 w-16 rounded-2xl text-lg"
                         />
                     )}
@@ -76,7 +75,7 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                             id="hunter-profile-title"
                             className="font-display text-[28px] leading-tight text-parchment"
                         >
-                            {hunter.character || hunter.name}
+                            { currentVisibilityStatus ? hunter.name : hunter.character }
                         </h2>
                     </div>
                 </div>
@@ -97,7 +96,7 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                     <DetailRow label="Contact" value={hunter.contact || "—"} />
                 </dl>
 
-                {isVisible && (
+                {!currentVisibilityStatus && (
                     <div className="mt-4 flex justify-center">
                         <button
                             type="button"
