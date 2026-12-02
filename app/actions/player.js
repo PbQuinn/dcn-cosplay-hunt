@@ -161,71 +161,41 @@ export async function updatePlayerApproval(playerUid, status) {
 }
 
 export async function updatePlayerVisibility(playerUid, status) {
-    const { data, error } = await supabase
-        .from("players")
-        .update({ invisible: status })
-        .eq("id", playerUid)
-        .select();
-
-    if (error) throw new Error(error.message);
-    return data;
-}
-
-// Remove player data
-export async function removePlayerPhotoFromUid(playerUid) {
     try {
-        const loadResult = await loadPlayerFromUid(playerUid);
-        const { player, fetchError } = loadResult || {};
+        const { data, error } = await supabase
+            .from("players")
+            .update({ invisible: status })
+            .eq("app_uid", playerUid)
+            .select();
 
-        if (fetchError) {
-            console.error(`❌ [removePlayerPhotoFromUid] Fetch error:`, fetchError);
-            throw new Error(fetchError.message);
-        }
-
-        const imagePath = player?.image_url;
-
-        const [{ data, error: updateError }, storageError] = await Promise.all([
-            supabase
-                .from("players")
-                .update({ image_url: null })
-                .eq("id", playerUid)
-                .select()
-                .single(),
-            deletePhotoFromStorage(imagePath),
-        ]);
-
-        if (updateError) {
-            console.error(`❌ [removePlayerPhotoFromUid:] DB update failed:`, {
-                code: updateError.code,
-                message: updateError.message,
-                details: updateError.details,
-                hint: updateError.hint,
+        if (error) {
+            console.error(`❌ [updatePlayerVisibility] DB update failed:`, {
+                code: error.code,
+                message: error.message,
+                details: error.details,
+                hint: error.hint,
             });
-            throw new Error(updateError.message);
+            throw new Error(error.message);
         }
-        return { data, storageError };
-    } catch (err) {
-        console.error(`❌ [removePlayerPhotoFromUid:] Unhandled error:`, err);
-        throw err;
+
+        return data;
     } finally {
-        console.groupEnd();
     }
 }
 
+// Remove player data
 export async function removePlayerPhotoFromPath(imagePath) {
     try {
         if (!imagePath) {
             return { data: null, storageError: null };
         }
 
-        const [{ data, error: updateError }, storageError] = await Promise.all([
-            supabase
-                .from("players")
-                .update({ image_url: null })
-                .eq("image_url", imagePath)
-                .select(),
-            deletePhotoFromStorage(imagePath),
-        ]);
+        await deletePhotoFromStorage(imagePath);
+        const { data, error: updateError } = supabase
+            .from("players")
+            .update({ image_url: null })
+            .eq("image_url", imagePath)
+            .select();
 
         if (updateError) {
             console.error(`❌ [removePlayerPhotoFromPath:] DB update failed:`, {
@@ -240,6 +210,40 @@ export async function removePlayerPhotoFromPath(imagePath) {
         return { data, storageError };
     } catch (err) {
         console.error(`❌ [removePlayerPhotoFromPath:] Unhandled error:`, err);
+        throw err;
+    }
+}
+
+export async function removePlayerPhotoFromUid(playerUid) {
+    try {
+        // 1. Load player record
+        const player = await loadPlayerFromUid(playerUid);
+        const imagePath = player?.image_url;
+
+        // 2. Delete file from Supabase Storage
+        const storageError = await deletePhotoFromStorage(imagePath);
+
+        // 3. Clear image_url in Supabase DB
+        const { data, error: updateError } = await supabase
+            .from("players")
+            .update({ image_url: null })
+            .eq("app_uid", playerUid)
+            .select()
+            .single();
+
+        if (updateError) {
+            console.error(`❌ [removePlayerPhotoFromUid] DB update failed:`, {
+                code: updateError.code,
+                message: updateError.message,
+                details: updateError.details,
+                hint: updateError.hint,
+            });
+            throw new Error(updateError.message);
+        }
+
+        return { data, storageError };
+    } catch (err) {
+        console.error(`❌ [removePlayerPhotoFromUid] Unhandled error:`, err);
         throw err;
     }
 }
