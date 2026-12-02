@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatDateTime } from "@/lib/formatDateTime";
 import Avatar from "@/app/c/[conventionId]/player/[playerUid]/components/ui/Avatar";
@@ -8,6 +8,7 @@ import { X } from "lucide-react";
 import { InputRow } from "@/lib/visual/InputRow";
 import ConfirmationModal from "@/lib/modals/ConfirmationModal";
 import { removeConventionLogo, updateConvention } from "@/app/actions/convention";
+import { FormSubmission } from "@/lib/data_transfer/FormSubmission";
 
 export function ConventionInfo({ convention }) {
     const [form, setForm] = useState({
@@ -47,27 +48,36 @@ export function ConventionInfo({ convention }) {
         setSaving(true);
         setError("");
 
-        try {
-            const formData = new FormData(e.currentTarget);
-            formData.append("name", form.name);
-            formData.append("start_date", form.start_date);
-            formData.append("end_date", form.end_date);
-            formData.append("theme", form.theme);
-            formData.append("venue", form.venue);
-            formData.append("address", form.address);
-            formData.append("stand_location", form.stand_location);
-            if (form.logo instanceof File) {
-                formData.set("logo", form.logo);
-            }
+        const formData = new FormData(e.currentTarget);
+        formData.append("name", form.name);
+        formData.append("start_date", form.start_date);
+        formData.append("end_date", form.end_date);
+        formData.append("theme", form.theme);
+        formData.append("venue", form.venue);
+        formData.append("address", form.address);
+        formData.append("stand_location", form.stand_location);
+        if (form.logo instanceof File) {
+            formData.set("logo", form.logo);
+        }
 
-            await updateConvention(convention.id, formData);
-        } catch (err) {
-            console.error(`%c[ConventionInfo] updateConvention failed:`, "color: #ef4444; font-weight: bold;", err);
-            setError(err.message);
-            return;
-        } finally {
-            setSaving(false);
-            router.refresh();
+        const res = await FormSubmission({
+            action: updateConvention,
+            extraArgs: [convention.id],
+            formData,
+            onError: (err) => {
+                console.error(
+                    `%c[ConventionInfo] updateConvention failed:`,
+                    "color: #ef4444; font-weight: bold;",
+                    err
+                );
+            },
+        });
+
+        setSaving(false);
+        router.refresh();
+
+        if (!res.ok) {
+            setError(res.error);
         }
     }
 
@@ -91,7 +101,11 @@ export function ConventionInfo({ convention }) {
             setLogoToDelete(null);
             router.refresh();
         } catch (err) {
-            console.error(`%c[ConventionInfo] Deletion process failed:`, "color: #ef4444; font-weight: bold;", err);
+            console.error(
+                `%c[ConventionInfo] Deletion process failed:`,
+                "color: #ef4444; font-weight: bold;",
+                err
+            );
             setError(err?.message || "An unexpected error occurred.");
         } finally {
             setDeleting(false);

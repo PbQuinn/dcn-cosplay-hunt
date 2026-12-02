@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { createPlayer } from "@/app/actions/player";
-import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { MAX_PHOTO_MB } from "@/lib/constants";
 import { Modal } from "@/lib/modals/Modal";
+import { FormSubmission } from "@/lib/data_transfer/FormSubmission";
 
 export default function JoinModal({ convention, onClose }) {
     const [error, setError] = useState("");
@@ -29,8 +29,6 @@ export default function JoinModal({ convention, onClose }) {
 
     async function handleSubmit(e) {
         e.preventDefault();
-        const execId = Math.random().toString(36).substring(2, 9);
-        const startTime = performance.now();
         setError("");
 
         if (!form.invisible && !form.photo) {
@@ -48,26 +46,30 @@ export default function JoinModal({ convention, onClose }) {
 
         setSaving(true);
 
-        try {
-            const formData = new FormData();
-            formData.append("name", form.name);
-            formData.append("contact", form.contact);
-            formData.append("description", form.description);
-            formData.append("invisible", String(form.invisible));
+        const payload = {
+            name: form.name,
+            contact: form.contact,
+            description: form.description,
+            invisible: form.invisible,
+            ...(form.invisible
+                ? {}
+                : {
+                    character: form.character,
+                    series: form.series,
+                    photo: form.photo,
+                }),
+        };
 
-            if (!form.invisible) {
-                formData.append("character", form.character);
-                formData.append("series", form.series);
-                formData.append("photo", form.photo);
-            }
+        const res = await FormSubmission({
+            action: createPlayer,
+            extraArgs: [convention.id],
+            data: payload,
+            logExecution: true,
+            logPrefix: "handleSubmit",
+        });
 
-            await createPlayer(convention.id, formData);
-        } catch (err) {
-            if (isRedirectError(err)) throw err;
-
-            const duration = (performance.now() - startTime).toFixed(2);
-            console.error(`[handleSubmit:${execId}] Error after ${duration}ms:`, err);
-            setError(err.message ?? "Something went wrong.");
+        if (!res.ok) {
+            setError(res.error);
             setSaving(false);
         }
     }

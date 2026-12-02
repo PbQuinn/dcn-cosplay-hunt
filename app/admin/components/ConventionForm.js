@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createConvention } from "@/app/actions/convention";
+import { FormSubmission } from "@/lib/data_transfer/FormSubmission";
 
 export default function ConventionForm({ onConventionCreated }) {
     const [form, setForm] = useState({
@@ -22,26 +23,18 @@ export default function ConventionForm({ onConventionCreated }) {
         setSaving(true);
         setError("");
 
-        try {
-            const formData = new FormData();
-            formData.append("name", form.name);
-            formData.append("start_date", form.start_date);
-            formData.append("end_date", form.end_date);
-            formData.append("theme", form.theme);
-            formData.append("venue", form.venue);
-            formData.append("address", form.address);
-            formData.append("stand_location", form.stand_location);
-            formData.append("logo", form.logo);
+        const res = await FormSubmission({
+            action: createConvention,
+            data: form,
+        });
 
-            await createConvention(formData);
-        } catch (err) {
-            setError(err.message);
-            setSaving(false);
+        setSaving(false);
+
+        if (!res.ok) {
+            setError(res.error);
             return;
         }
 
-
-        setSaving(false);
         if (onConventionCreated) {
             onConventionCreated();
         }
