@@ -217,14 +217,7 @@ export async function removePlayerPhotoFromPath(imagePath) {
 export async function removePlayerPhotoFromUid(playerUid) {
     try {
         // 1. Load player record
-        const loadResult = await loadPlayerFromUid(playerUid);
-        const { player, fetchError } = loadResult || {};
-
-        if (fetchError) {
-            console.error(`❌ [removePlayerPhotoFromUid] Fetch error:`, fetchError);
-            throw new Error(fetchError.message);
-        }
-
+        const player = await loadPlayerFromUid(playerUid);
         const imagePath = player?.image_url;
 
         // 2. Delete file from Supabase Storage
