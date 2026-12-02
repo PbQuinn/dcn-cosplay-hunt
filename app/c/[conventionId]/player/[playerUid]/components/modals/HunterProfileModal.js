@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Eyebrow } from "../ui/Eyebrow";
 import Avatar from "../ui/Avatar";
 import { Modal } from "@/lib/modals/Modal";
@@ -17,15 +16,22 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
     const [isUpdating, setIsUpdating] = useState(false);
 
     const updateVisibilityStatus = async (status) => {
-        if (!hunter?.id) return;
+        if (!hunter?.app_uid) {
+            return;
+        }
 
         setIsUpdating(true);
+
         try {
-            await updatePlayerVisibility(hunter.id, status);
+            await updatePlayerVisibility(hunter.app_uid, status);
             setCurrentVisibilityStatus(status);
             setShowConfirm(false);
         } catch (err) {
-            console.error("Failed to update status:", err);
+            console.error(
+                `%c[HunterProfileContent] Failed to update status:`,
+                "color: #ef4444; font-weight: bold;",
+                err
+            );
         } finally {
             setIsUpdating(false);
         }
@@ -42,7 +48,9 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
         <>
             <Modal
                 labelledBy="hunter-profile-title"
-                onClose={onClose}
+                onClose={() => {
+                    onClose?.();
+                }}
                 backdropClassName="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
                 panelClassName="relative max-h-[86vh] w-full max-w-md overflow-y-auto rounded-3xl border border-parchment/10 bg-ink-light px-6 py-5"
                 handleClassName=""
@@ -51,7 +59,9 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                     {!currentVisibilityStatus && photoUrl ? (
                         <button
                             type="button"
-                            onClick={() => setShowPhotoModal(true)}
+                            onClick={() => {
+                                setShowPhotoModal(true);
+                            }}
                             className="rounded-2xl transition-transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-parchment/50"
                             title="Click to expand photo"
                         >
@@ -75,7 +85,7 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                             id="hunter-profile-title"
                             className="font-display text-[28px] leading-tight text-parchment"
                         >
-                            { currentVisibilityStatus ? hunter.name : hunter.character }
+                            {currentVisibilityStatus ? hunter.name : hunter.character}
                         </h2>
                     </div>
                 </div>
@@ -101,7 +111,9 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                         <button
                             type="button"
                             className="btn-primary px-5 py-2.5 text-sm"
-                            onClick={() => setShowConfirm(true)}
+                            onClick={() => {
+                                setShowConfirm(true);
+                            }}
                         >
                             Go invisible
                         </button>
@@ -112,7 +124,9 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
             {/* Visibility Confirmation Modal */}
             <ConfirmationModal
                 isOpen={showConfirm}
-                onClose={() => !isUpdating && setShowConfirm(false)}
+                onClose={() => {
+                    if (!isUpdating) setShowConfirm(false);
+                }}
                 onConfirm={() => updateVisibilityStatus(true)}
                 title="Go invisible?"
                 description="Are you sure you want to go invisible? It is currently not possible to return to visible mode."
@@ -125,10 +139,12 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
             {/* Full Photo Modal (includes delete confirmation modal) */}
             <PhotoModal
                 open={showPhotoModal}
-                hunterId={hunter?.id}
+                hunterUid={hunter?.app_uid}
                 photoUrl={photoUrl}
                 characterName={hunter?.character}
-                onClose={() => setShowPhotoModal(false)}
+                onClose={() => {
+                    setShowPhotoModal(false);
+                }}
                 onPhotoDeleted={handlePhotoDeleted}
             />
         </>

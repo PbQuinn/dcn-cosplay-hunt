@@ -10,7 +10,7 @@ import { updatePlayerVisibility, removePlayerPhotoFromUid } from "@/app/actions/
 // ---------------------------------------------------------------------------
 export function PhotoModal({
     open = true,
-    hunterId,
+    hunterUid,
     photoUrl,
     characterName,
     onClose,
@@ -20,12 +20,15 @@ export function PhotoModal({
     const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
 
     const handleDeletePhoto = async () => {
-        if (!hunterId) return;
+        if (!hunterUid) {
+            return;
+        }
 
         setIsDeletingPhoto(true);
+
         try {
-            await removePlayerPhotoFromUid(hunterId);
-            await updatePlayerVisibility(hunterId, true);
+            await removePlayerPhotoFromUid(hunterUid);
+            await updatePlayerVisibility(hunterUid, true);
 
             if (onPhotoDeleted) {
                 await onPhotoDeleted();
@@ -34,7 +37,11 @@ export function PhotoModal({
             setShowDeleteConfirm(false);
             onClose?.();
         } catch (err) {
-            console.error("Failed to delete photo:", err);
+            console.error(
+                `%c[PhotoModal] Failed to delete photo:`,
+                "color: #ef4444; font-weight: bold;",
+                err
+            );
         } finally {
             setIsDeletingPhoto(false);
         }
@@ -47,7 +54,9 @@ export function PhotoModal({
             {open && photoUrl && (
                 <Modal
                     labelledBy="photo-modal-title"
-                    onClose={onClose}
+                    onClose={() => {
+                        onClose?.();
+                    }}
                     backdropClassName="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
                     panelClassName="relative max-h-[86vh] w-full max-w-md overflow-y-auto rounded-3xl border border-parchment/10 bg-ink-light px-6 py-5"
                     handleClassName=""
@@ -67,7 +76,9 @@ export function PhotoModal({
                     <div className="mt-4 flex w-full justify-end">
                         <button
                             type="button"
-                            onClick={() => setShowDeleteConfirm(true)}
+                            onClick={() => {
+                                setShowDeleteConfirm(true);
+                            }}
                             className="rounded-xl bg-red-600/80 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-600"
                         >
                             Delete my photo
@@ -79,7 +90,9 @@ export function PhotoModal({
             {/* Rendered after PhotoModal so it layers on top when opened */}
             <ConfirmationModal
                 isOpen={showDeleteConfirm}
-                onClose={() => !isDeletingPhoto && setShowDeleteConfirm(false)}
+                onClose={() => {
+                    if (!isDeletingPhoto) setShowDeleteConfirm(false);
+                }}
                 onConfirm={handleDeletePhoto}
                 title="Delete your photo?"
                 description="Are you sure you want to delete your photo? It is currently not possible to reupload a photo, so you will be put in invisible mode."
