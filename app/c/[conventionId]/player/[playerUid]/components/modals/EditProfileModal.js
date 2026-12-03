@@ -11,7 +11,15 @@ import Avatar from "../ui/Avatar";
 import { PhotoModal } from "./PhotoModal";
 import { DeleteHunterPhotoModal } from "./DeleteHunterPhotoModal";
 
-export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) {
+function withCacheBust(url, version) {
+    if (!url || url.startsWith("blob:") || url.startsWith("data:")) {
+        return url;
+    }
+    const separator = url.includes("?") ? "&" : "?";
+    return `${url}${separator}v=${version}`;
+}
+
+export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, onProfileUpdated }) {
     const [currentHunter, setCurrentHunter] = useState(hunter);
     const [isInvisible, setIsInvisible] = useState(Boolean(hunter?.invisible));
     const [showPhotoModal, setShowPhotoModal] = useState(false);
@@ -35,13 +43,16 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) 
 
     useEffect(() => {
         if (!selectedPhotoUrl?.startsWith("blob:")) return;
-        return () => URL.revokeObjectURL(selectedPhotoUrl);
+        return () => {
+            URL.revokeObjectURL(selectedPhotoUrl);
+        };
     }, [selectedPhotoUrl]);
 
     const handlePhotoChange = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        setSelectedPhotoUrl(URL.createObjectURL(file));
+        const blobUrl = URL.createObjectURL(file);
+        setSelectedPhotoUrl(blobUrl);
     };
 
     const handleRemovePhotoClick = () => {
@@ -52,9 +63,12 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) 
     const handlePhotoDeleted = async () => {
         setSelectedPhotoUrl(null);
         setIsInvisible(true);
-        setCurrentHunter((prev) => (prev ? { ...prev, invisible: true } : prev));
+        setCurrentHunter((prev) => (prev ? { ...prev, invisible: true, image_url: null } : prev));
         setFormVersion((prev) => prev + 1);
-        await onPhotoDeleted?.();
+
+        if (onPhotoDeleted) {
+            await onPhotoDeleted();
+        }
     };
 
     const handleSubmit = (e) => {
@@ -66,9 +80,14 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) 
     };
 
     const handleConfirmUpdate = async () => {
-        if (!pendingFormData) return;
+        if (!pendingFormData) {
+            return;
+        }
 
         const playerUid = currentHunter?.app_uid ?? hunter?.app_uid;
+        const uploadedFile = pendingFormData.get("photo");
+        const hasUploadedFile = uploadedFile instanceof File && uploadedFile.size > 0;
+
         setSaving(true);
         setSubmitError(null);
 
@@ -79,11 +98,40 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) 
             logExecution: true,
             logPrefix: "EditProfileModal",
             onSuccess: (updatedPlayer) => {
-                if (updatedPlayer) {
-                    setCurrentHunter(updatedPlayer);
+                const nextHunter = updatedPlayer ?? {
+                    ...currentHunter,
+                    name: pendingFormData.get("name") ?? currentHunter?.name,
+                    contact: pendingFormData.get("contact") ?? currentHunter?.contact,
+                    description: pendingFormData.get("description") ?? currentHunter?.description,
+                    invisible: pendingFormData.get("invisible") === "on",
+                    character: pendingFormData.get("character") ?? currentHunter?.character,
+                    series: pendingFormData.get("series") ?? currentHunter?.series,
+                };
+
+                const version = Date.now();
+                const baseUrl =
+                    updatedPlayer?.image_url ||
+                    updatedPlayer?.photoUrl ||
+                    (hasUploadedFile && selectedPhotoUrl?.startsWith("blob:")
+                        ? selectedPhotoUrl
+                        : selectedPhotoUrl || photoUrl);
+
+                const nextPhotoUrl = withCacheBust(baseUrl, version);
+
+                setCurrentHunter(nextHunter);
+                setIsInvisible(Boolean(nextHunter?.invisible));
+                if (nextPhotoUrl) {
+                    setSelectedPhotoUrl(nextPhotoUrl);
                 }
+
+                onProfileUpdated?.(nextHunter, nextPhotoUrl, version);
             },
             onError: (_err, message) => {
+                console.error(
+                    `%c[EditProfileModal] FormSubmission onError:`,
+                    "color: #ef4444;",
+                    { message, error: _err }
+                );
                 setSubmitError(message);
             },
         });
@@ -93,14 +141,15 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) 
         if (response.ok) {
             setShowUpdateConfirm(false);
             setPendingFormData(null);
-            onClose?.();
         }
     };
 
     return (
         <Modal
             labelledBy="profile-edit-title"
-            onClose={() => onClose?.()}
+            onClose={() => {
+                onClose?.();
+            }}
             backdropClassName="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
             panelClassName="relative max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-parchment/10 bg-ink-light px-6 py-5"
             handleClassName=""
@@ -116,7 +165,9 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) 
                             {selectedPhotoUrl ? (
                                 <button
                                     type="button"
-                                    onClick={() => setShowPhotoModal(true)}
+                                    onClick={() => {
+                                        setShowPhotoModal(true);
+                                    }}
                                     className="group flex w-full flex-col items-center gap-1.5 rounded-2xl transition-transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-parchment/50"
                                 >
                                     <Avatar
@@ -194,7 +245,9 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) 
                                     value={isInvisible}
                                     name="invisible"
                                     type="checkbox"
-                                    onChange={(e) => setIsInvisible(e.target.checked)}
+                                    onChange={(e) => {
+                                        setIsInvisible(e.target.checked);
+                                    }}
                                 />
                                 <InputRow
                                     label="Character"
@@ -218,7 +271,9 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) 
                 <div className="mt-8 mb-2 flex flex-wrap items-center justify-center gap-4">
                     <button
                         type="button"
-                        onClick={() => onClose?.()}
+                        onClick={() => {
+                            onClose?.();
+                        }}
                         className="btn-secondary px-4 py-2 text-sm"
                         disabled={saving}
                     >
@@ -264,7 +319,9 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) 
             <DeleteHunterPhotoModal
                 isOpen={showDeleteConfirm}
                 hunterUid={currentHunter?.app_uid}
-                onClose={() => setShowDeleteConfirm(false)}
+                onClose={() => {
+                    setShowDeleteConfirm(false);
+                }}
                 onDeleted={handlePhotoDeleted}
             />
         </Modal>

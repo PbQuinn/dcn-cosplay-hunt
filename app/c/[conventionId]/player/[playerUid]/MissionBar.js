@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { UserRound, ChevronRight, Minus, Check, X } from "lucide-react";
 import Avatar from "./components/ui/Avatar";
 
@@ -29,11 +29,23 @@ const APPROVAL_STATUS = {
 // Top mission bar
 // ---------------------------------------------------------------------------
 export function MissionBar({ hunter, score, photoUrl, onOpenProfile }) {
-    // Fallback to 0 (Pending) if hunter.approved is undefined/null
-    const status = APPROVAL_STATUS[hunter?.approved] ?? APPROVAL_STATUS[0];
-    const StatusIcon = status.Icon;
-
+    const [currentHunter, setCurrentHunter] = useState(hunter);
     const [currentVisibilityStatus, setCurrentVisibilityStatus] = useState(Boolean(hunter?.invisible));
+    const [currentPhotoUrl, setCurrentPhotoUrl] = useState(photoUrl || null);
+    const [photoVersion, setPhotoVersion] = useState(0);
+
+    useEffect(() => {
+        setCurrentHunter(hunter);
+        setCurrentVisibilityStatus(Boolean(hunter?.invisible));
+    }, [hunter]);
+
+    useEffect(() => {
+        setCurrentPhotoUrl(photoUrl || null);
+        setPhotoVersion((prev) => prev + 1);
+    }, [photoUrl]);
+
+    const status = APPROVAL_STATUS[currentHunter?.approved] ?? APPROVAL_STATUS[0];
+    const StatusIcon = status.Icon;
 
     return (
         <header className="sticky top-0 z-30 flex items-center gap-2.5 border-b border-parchment/10 bg-ink/90 px-4 pb-2.5 pt-[calc(10px+env(safe-area-inset-top))] backdrop-blur-md">
@@ -43,12 +55,13 @@ export function MissionBar({ hunter, score, photoUrl, onOpenProfile }) {
                 className="flex cursor-pointer items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-flare/50"
             >
                 <Avatar
-                    src={currentVisibilityStatus ? null : photoUrl}
-                    name={currentVisibilityStatus ? hunter?.name : hunter?.character}
+                    key={`mission-avatar-${photoVersion}`}
+                    src={currentVisibilityStatus ? null : currentPhotoUrl}
+                    name={currentVisibilityStatus ? currentHunter?.name : currentHunter?.character}
                     className="h-9 w-9 rounded-full text-[11px]"
                 />
                 <span className="rounded-lg border border-parchment/10 bg-ink-light px-2.5 py-1 font-mono text-[15px] tracking-wide text-parchment">
-                    Your code: {hunter?.code ? String(hunter.code).padStart(4, "0") : "----"}
+                    Your code: {currentHunter?.code ? String(currentHunter.code).padStart(4, "0") : "----"}
                 </span>
 
                 {/* Profile Status Indicator */}
