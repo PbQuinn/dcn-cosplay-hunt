@@ -7,86 +7,44 @@ import { landPlayer } from "../components/util/landPlayer";
 import { generateSeededRecoveryCode } from "@/lib/seededGeneration";
 import { approvalStatuses } from "@/lib/constants";
 
+function parseBooleanField(value) {
+    return value === "true" || value === "on" || value === true;
+}
+
+function getTrimmedString(formData, key) {
+    const val = formData.get(key);
+    return typeof val === "string" ? val.trim() : "";
+}
+
 // Save player data
 export async function createPlayer(conventionId, formData) {
-    const reqId = Math.random().toString(36).substring(2, 9);
-    const errorStyle = "color: #ef4444; font-weight: bold; background: #450a0a; padding: 2px 6px; border-radius: 4px;";
-
-    const name = formData.get("name");
-    const contact = formData.get("contact");
-    const description = formData.get("description");
-    const invisible = formData.get("invisible") === "true";
-    const character = formData.get("character");
-    const series = formData.get("series");
+    const name = getTrimmedString(formData, "name");
+    const contact = getTrimmedString(formData, "contact");
+    const description = getTrimmedString(formData, "description");
+    const invisible = parseBooleanField(formData.get("invisible"));
+    const character = getTrimmedString(formData, "character");
+    const series = getTrimmedString(formData, "series");
     const photo = formData.get("photo");
 
-    // Validation
+    const hasPhoto = photo instanceof File && photo.size > 0;
+
     if (!name) {
-        console.error(`%c[createPlayer:${reqId}] Validation Failed: 'name' is missing`, errorStyle);
+        console.error("%c[createPlayer] Validation Failed: 'name' is missing");
         throw new Error("Please fill in all required fields.");
     }
-    if (!!name && name === null) {
-        console.error(`%c[createPlayer:${reqId}] Validation Failed: 'name' is explicit null string`, errorStyle);
-        throw new Error("The entered name cannot be processed, please change it");
-    }
-    if (!!contact && contact === null) {
-        console.error(`%c[createPlayer:${reqId}] Validation Failed: 'contact' is explicit null string`, errorStyle);
-        throw new Error("The entered contact cannot be processed, please change it, or leave it blank");
-    }
-    if (!!description && description === null) {
-        console.error(`%c[createPlayer:${reqId}] Validation Failed: 'description' is explicit null string`, errorStyle);
-        throw new Error("The entered description be processed, please change it, or leave it blank");
-    }
-    if (!invisible && (!(photo instanceof File) || !(character) && !(series))) {
-        console.error(`%c[createPlayer:${reqId}] Validation Failed: Visible player missing photo or character/series`, errorStyle, {
-            isPhotoFile: photo instanceof File,
-            character,
-            series
+
+    if (!invisible && (!hasPhoto || !character || !series)) {
+        console.error("%c[createPlayer] Validation Failed: Visible player missing photo, character, or series", {
+            hasPhoto,
+            hasCharacter: Boolean(character),
+            hasSeries: Boolean(series),
         });
         throw new Error("Please fill in all required fields.");
     }
-    if (!invisible && character === null) {
-        console.error(`%c[createPlayer:${reqId}] Validation Failed: 'character' is explicit null string`, errorStyle);
-        throw new Error("The entered character name cannot be processed, please change it");
-    }
-    if (!invisible && series === null) {
-        console.error(`%c[createPlayer:${reqId}] Validation Failed: 'series' is explicit null string`, errorStyle);
-        throw new Error("The entered series name cannot be processed, please change it");
-    }
 
-    // Generate player appUid
     const appUid = randomUUID();
-
-    // Generate unique 10-digit recovery code seeded from appUid
     const recoveryCode = generateSeededRecoveryCode(appUid);
-
-    let photoPath = null;
-
-    // Upload photo
-    if (!invisible && photo instanceof File) {
-        const uploadStartTime = performance.now();
-
-        const extension = photo.name.split(".").pop()?.toLowerCase() || "jpg";
-        photoPath = `${appUid}.${extension}`;
-
-        const arrayBuffer = await photo.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
-
-        const { error: uploadError } = await supabase.storage
-            .from("hunter-photos")
-            .upload(photoPath, buffer, {
-                contentType: photo.type,
-                cacheControl: "3600",
-                upsert: false,
-            });
-
-        const uploadDuration = (performance.now() - uploadStartTime).toFixed(2);
-
-        if (uploadError) {
-            console.error(`%c[createPlayer:${reqId}] Photo Upload Failed (${uploadDuration}ms):`, errorStyle, uploadError);
-            throw new Error("Could not upload photo.");
-        }
-    }
+    const photoPath = hasPhoto ? await createPlayerPhoto(appUid, photo) : null;
 
     const newRow = {
         convention_id: conventionId,
@@ -94,46 +52,170 @@ export async function createPlayer(conventionId, formData) {
         code: String(Math.ceil(Math.random() * 9999)).padStart(4, "0"),
         targets: "",
         created_at: new Date().toISOString(),
-        name: name.toString().trim() || "",
-        contact: contact?.toString().trim() || "",
-        character: character?.toString().trim() || "",
-        series: series?.toString().trim() || "",
-        description: description?.toString().trim() || "",
+        name,
+        contact,
+        character,
+        series,
+        description,
         invisible,
         image_url: photoPath,
         recovery_code: recoveryCode,
     };
 
-    const dbStartTime = performance.now();
-
     const { error } = await supabase.from("players").insert(newRow);
-    const dbDuration = (performance.now() - dbStartTime).toFixed(2);
 
     if (error) {
-        console.error(`%c[createPlayer:${reqId}] DB Insert Failed (${dbDuration}ms):`, errorStyle, error);
+        console.error("%c[createPlayer] DB Insert Failed:", error);
 
         if (photoPath) {
             const { error: removeError } = await supabase.storage
                 .from("hunter-photos")
                 .remove([photoPath]);
 
-            if (removeError) console.error(`%c[createPlayer:${reqId}] Rollback failed:`, errorStyle, removeError);
+            if (removeError) {
+                console.error("%c[createPlayer] Rollback failed:", removeError);
+            }
         }
         throw new Error("Could not create your player.");
     }
 
-    // Initial target assignment
-    const freshAssignmentResult = await requestFreshTargetAssignment(conventionId, appUid);
+    await requestFreshTargetAssignment(conventionId, appUid);
+    await landPlayer(conventionId, appUid);
+}
 
-    const assignedTargets = Array.isArray(freshAssignmentResult)
-        ? freshAssignmentResult
-        : freshAssignmentResult?.targets || freshAssignmentResult?.data || [];
+export async function createPlayerPhoto(playerUid, photo) {
+    if (!playerUid) {
+        throw new Error("Player UID is required.");
+    }
 
-    // Perform landing operations on new player
-    await landPlayer(conventionId, appUid)
+    if (!(photo instanceof File) || photo.size === 0) {
+        return null;
+    }
+
+    const extension = photo.name.split(".").pop()?.toLowerCase() || "jpg";
+    const photoPath = `${playerUid}.${extension}`;
+
+    const arrayBuffer = await photo.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    const { error: uploadError } = await supabase.storage
+        .from("hunter-photos")
+        .upload(photoPath, buffer, {
+            contentType: photo.type || "application/octet-stream",
+            cacheControl: "3600",
+            upsert: true,
+        });
+
+    if (uploadError) {
+        console.error("❌ [createPlayerPhoto] Photo Upload Failed:", uploadError);
+        throw new Error("Could not upload photo.");
+    }
+
+    return photoPath;
 }
 
 // Update player data
+export async function updatePlayerPhoto(playerUid, photo) {
+    if (!playerUid) {
+        throw new Error("Player UID is required.");
+    }
+
+    if (!(photo instanceof File) || photo.size === 0) {
+        return null;
+    }
+
+    const currentPlayer = await loadPlayerFromUid(playerUid);
+    if (!currentPlayer) {
+        throw new Error(`Player not found: ${playerUid}`);
+    }
+
+    if (currentPlayer.image_url) {
+        const deleteError = await removePlayerPhotoFromPath(currentPlayer.image_url);
+        if (deleteError) {
+            console.error("❌ [updatePlayerPhoto] Failed deleting old photo:", deleteError);
+            throw new Error("Could not delete existing player photo.");
+        }
+    }
+
+    const newPhotoPath = await createPlayerPhoto(playerUid, photo);
+
+    const { error: updateError } = await supabase
+        .from("players")
+        .update({ image_url: newPhotoPath })
+        .eq("app_uid", playerUid);
+
+    if (updateError) {
+        console.error("❌ [updatePlayerPhoto] DB Update Failed:", updateError);
+        throw new Error("Could not update player image_url.");
+    }
+
+    return newPhotoPath;
+}
+
+export async function updatePlayer(playerUid, formData) {
+    if (!playerUid) {
+        throw new Error("Player UID is required.");
+    }
+
+    const name = getTrimmedString(formData, "name");
+    const invisible = parseBooleanField(formData.get("invisible"));
+    const character = getTrimmedString(formData, "character");
+    const series = getTrimmedString(formData, "series");
+    const contact = getTrimmedString(formData, "contact");
+    const description = getTrimmedString(formData, "description");
+    const photo = formData.get("photo");
+
+    if (!name) {
+        throw new Error("Please fill in all required fields.");
+    }
+
+    const currentPlayer = await loadPlayerFromUid(playerUid);
+    if (!currentPlayer) {
+        throw new Error(`Player not found: ${playerUid}`);
+    }
+
+    const hasNewPhoto = photo instanceof File && photo.size > 0;
+    const willHavePhoto = hasNewPhoto || Boolean(currentPlayer.image_url);
+
+    if (!invisible && (!willHavePhoto || !character || !series)) {
+        throw new Error("Please fill in all required fields.");
+    }
+
+    const updates = {
+        name,
+        invisible,
+        character,
+        series,
+        contact,
+        description,
+    };
+
+    if (hasNewPhoto) {
+        const photoPath = await updatePlayerPhoto(playerUid, photo);
+        if (photoPath) {
+            updates.image_url = photoPath;
+        }
+    }
+
+    const { data, error } = await supabase
+        .from("players")
+        .update(updates)
+        .eq("app_uid", playerUid)
+        .select();
+
+    if (error) {
+        console.error("❌ [updatePlayer] DB Update Failed:", {
+            code: error.code,
+            message: error.message,
+            details: error.details,
+            hint: error.hint,
+        });
+        throw new Error("Could not update player.");
+    }
+
+    return data?.[0] ?? null;
+}
+
 export async function updatePlayerLastRefresh(playerUid, status) {
     const { data, error } = await supabase
         .from("players")
