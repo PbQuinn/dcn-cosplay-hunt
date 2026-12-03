@@ -52,7 +52,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose }) {
                 <div className="grid w-full min-h-0 grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                     <section className="flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-between gap-4 p-1 text-center">
                         <div className="flex min-h-0 w-full flex-1 items-center justify-center">
-                            {!isInvisible && selectedPhotoUrl ? (
+                            {selectedPhotoUrl ? (
                                 <button
                                     type="button"
                                     onClick={() => setShowPhotoModal(true)}
@@ -60,7 +60,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose }) {
                                 >
                                     <Avatar
                                         src={selectedPhotoUrl}
-                                        name={hunter?.character || hunter?.name}
+                                        name={hunter?.character}
                                         className="w-full aspect-square cursor-pointer rounded-2xl text-lg transition-opacity group-hover:opacity-90"
                                     />
                                     <span className="font-body text-xs text-parchment/60 group-hover:text-parchment/85">
@@ -69,8 +69,8 @@ export function EditProfileModal({ hunter, photoUrl, onClose }) {
                                 </button>
                             ) : (
                                 <Avatar
-                                    src={isInvisible ? null : selectedPhotoUrl}
-                                    name={isInvisible ? hunter?.name : hunter?.character || hunter?.name}
+                                    src={null}
+                                    name={hunter?.name}
                                     className="w-full aspect-square rounded-2xl text-lg"
                                 />
                             )}
@@ -86,14 +86,15 @@ export function EditProfileModal({ hunter, photoUrl, onClose }) {
                                     name="photo"
                                     type="file"
                                     accept="image/*"
-                                    disabled={isInvisible || saving}
+                                    disabled={saving}
                                     onChange={handlePhotoChange}
                                     className="block w-full rounded-lg border border-parchment/10 bg-parchment/5 p-2 text-sm text-parchment/70 file:mr-3 file:rounded-md file:border-0 file:bg-parchment/10 file:px-3 file:py-1.5 file:text-sm file:text-parchment disabled:opacity-50"
+                                    required={!isInvisible && !selectedPhotoUrl}
                                 />
                                 <button
                                     type="button"
                                     aria-label="Delete photo"
-                                    disabled={!selectedPhotoUrl || isInvisible || saving}
+                                    disabled={!selectedPhotoUrl || saving}
                                     onClick={handleRemovePhoto}
                                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-600/80 text-white transition hover:bg-red-600 active:scale-95 disabled:opacity-40"
                                 >
