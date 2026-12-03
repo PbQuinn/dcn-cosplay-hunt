@@ -106,8 +106,17 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                     <DetailRow label="Contact" value={hunter.contact || "—"} />
                 </dl>
 
-                {!currentVisibilityStatus && (
-                    <div className="mt-4 flex justify-center">
+
+                <div className="mt-10 mb-4 border-parchment/10 flex flex-wrap items-center justify-center gap-10">
+                    <button
+                        type="button"
+                        onClick={() => console.log(`TODO: Implement export data functionality`)}
+                        className="btn-secondary px-4 py-2 text-sm"
+                    >
+                        Edit profile
+                    </button>
+
+                    {!currentVisibilityStatus ? (
                         <button
                             type="button"
                             className="btn-primary px-5 py-2.5 text-sm"
@@ -117,8 +126,18 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                         >
                             Go invisible
                         </button>
-                    </div>
-                )}
+                    ) : (<button
+                        type="button"
+                        className="btn-primary px-5 py-2.5 text-sm"
+                        onClick={() => {
+                            setShowConfirm(true);
+                        }}
+                    >
+                        Turn visible
+                    </button>
+                    )}
+                </div>
+
             </Modal>
 
             {/* Visibility Confirmation Modal */}
