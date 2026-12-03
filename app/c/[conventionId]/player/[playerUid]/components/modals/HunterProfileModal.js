@@ -7,11 +7,11 @@ import { Modal } from "@/lib/modals/Modal";
 import { updatePlayerVisibility } from "@/app/actions/player";
 import { DetailRow } from "../ui/DetailedRow";
 import ConfirmationModal from "@/lib/modals/ConfirmationModal";
-import { PhotoModal } from "./PhotoModal";
+import { EditProfileModal } from "./EditProfileModal";
 
 export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhotoDeleted }) {
     const [showConfirm, setShowConfirm] = useState(false);
-    const [showPhotoModal, setShowPhotoModal] = useState(false);
+    const [showEditModal, setShowEditModal] = useState(false);
     const [currentVisibilityStatus, setCurrentVisibilityStatus] = useState(Boolean(hunter?.invisible));
     const [isUpdating, setIsUpdating] = useState(false);
 
@@ -37,13 +37,6 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
         }
     };
 
-    const handlePhotoDeleted = async () => {
-        setCurrentVisibilityStatus(true);
-        if (onPhotoDeleted) {
-            await onPhotoDeleted();
-        }
-    };
-
     return (
         <>
             <Modal
@@ -57,20 +50,11 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
             >
                 <div className="mb-3.5 flex items-center gap-3.5 pr-8">
                     {!currentVisibilityStatus && photoUrl ? (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setShowPhotoModal(true);
-                            }}
-                            className="rounded-2xl transition-transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-parchment/50"
-                            title="Click to expand photo"
-                        >
-                            <Avatar
-                                src={currentVisibilityStatus ? null : photoUrl}
-                                name={hunter.character}
-                                className="h-16 w-16 cursor-pointer rounded-2xl text-lg transition-opacity hover:opacity-90"
-                            />
-                        </button>
+                        <Avatar
+                            src={currentVisibilityStatus ? null : photoUrl}
+                            name={hunter.character}
+                            className="h-16 w-16 cursor-pointer rounded-2xl text-lg transition-opacity hover:opacity-90"
+                        />
                     ) : (
                         <Avatar
                             src={currentVisibilityStatus ? null : photoUrl}
@@ -106,11 +90,10 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                     <DetailRow label="Contact" value={hunter.contact || "—"} />
                 </dl>
 
-
                 <div className="mt-10 mb-4 border-parchment/10 flex flex-wrap items-center justify-center gap-10">
                     <button
                         type="button"
-                        onClick={() => console.log(`TODO: Implement export data functionality`)}
+                        onClick={() => setShowEditModal(true)}
                         className="btn-secondary px-4 py-2 text-sm"
                     >
                         Edit profile
@@ -126,18 +109,18 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                         >
                             Go invisible
                         </button>
-                    ) : (<button
-                        type="button"
-                        className="btn-primary px-5 py-2.5 text-sm"
-                        onClick={() => {
-                            setShowConfirm(true);
-                        }}
-                    >
-                        Turn visible
-                    </button>
+                    ) : (
+                        <button
+                            type="button"
+                            className="btn-primary px-5 py-2.5 text-sm"
+                            onClick={() => {
+                                setShowConfirm(true);
+                            }}
+                        >
+                            Turn visible
+                        </button>
                     )}
                 </div>
-
             </Modal>
 
             {/* Visibility Confirmation Modal */}
@@ -155,17 +138,14 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                 variant="danger"
             />
 
-            {/* Full Photo Modal (includes delete confirmation modal) */}
-            <PhotoModal
-                open={showPhotoModal}
-                hunterUid={hunter?.app_uid}
-                photoUrl={photoUrl}
-                characterName={hunter?.character}
-                onClose={() => {
-                    setShowPhotoModal(false);
-                }}
-                onPhotoDeleted={handlePhotoDeleted}
-            />
+            {/* Edit Profile Modal */}
+            {showEditModal && (
+                <EditProfileModal
+                    hunter={hunter}
+                    photoUrl={photoUrl}
+                    onClose={() => setShowEditModal(false)}
+                />
+            )}
         </>
     );
 }
