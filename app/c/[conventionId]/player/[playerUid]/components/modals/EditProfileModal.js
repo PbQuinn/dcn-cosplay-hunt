@@ -1,17 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { Modal } from "@/lib/modals/Modal";
 import { InputRow } from "@/lib/visual/InputRow";
 import Avatar from "../ui/Avatar";
 import { PhotoModal } from "./PhotoModal";
+import { DeleteHunterPhotoModal } from "./DeleteHunterPhotoModal";
 
-export function EditProfileModal({ hunter, photoUrl, onClose }) {
+export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) {
+    const [currentHunter, setCurrentHunter] = useState(hunter);
     const [isInvisible, setIsInvisible] = useState(Boolean(hunter?.invisible));
     const [showPhotoModal, setShowPhotoModal] = useState(false);
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [selectedPhotoUrl, setSelectedPhotoUrl] = useState(photoUrl || null);
+    const [formVersion, setFormVersion] = useState(0);
     const [saving, setSaving] = useState(false);
+
+    useEffect(() => {
+        setCurrentHunter(hunter);
+        setIsInvisible(Boolean(hunter?.invisible));
+        setFormVersion((prev) => prev + 1);
+    }, [hunter]);
+
+    useEffect(() => {
+        setSelectedPhotoUrl(photoUrl || null);
+    }, [photoUrl]);
+
+    useEffect(() => {
+        if (!selectedPhotoUrl?.startsWith("blob:")) return;
+        return () => URL.revokeObjectURL(selectedPhotoUrl);
+    }, [selectedPhotoUrl]);
 
     const handlePhotoChange = (e) => {
         const file = e.target.files?.[0];
@@ -19,13 +38,17 @@ export function EditProfileModal({ hunter, photoUrl, onClose }) {
         setSelectedPhotoUrl(URL.createObjectURL(file));
     };
 
-    const handleRemovePhoto = () => {
-        setSelectedPhotoUrl(null);
+    const handleRemovePhotoClick = () => {
+        if (!selectedPhotoUrl) return;
+        setShowDeleteConfirm(true);
     };
 
-    const handlePhotoDeleted = () => {
+    const handlePhotoDeleted = async () => {
         setSelectedPhotoUrl(null);
         setIsInvisible(true);
+        setCurrentHunter((prev) => (prev ? { ...prev, invisible: true } : prev));
+        setFormVersion((prev) => prev + 1);
+        await onPhotoDeleted?.();
     };
 
     const handleSubmit = (e) => {
@@ -48,7 +71,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose }) {
                 Edit Profile
             </h2>
 
-            <form onSubmit={handleSubmit}>
+            <form key={formVersion} onSubmit={handleSubmit}>
                 <div className="grid w-full min-h-0 grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                     <section className="flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-between gap-4 p-1 text-center">
                         <div className="flex min-h-0 w-full flex-1 items-center justify-center">
@@ -60,7 +83,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose }) {
                                 >
                                     <Avatar
                                         src={selectedPhotoUrl}
-                                        name={hunter?.character}
+                                        name={currentHunter?.character}
                                         className="w-full aspect-square cursor-pointer rounded-2xl text-lg transition-opacity group-hover:opacity-90"
                                     />
                                     <span className="font-body text-xs text-parchment/60 group-hover:text-parchment/85">
@@ -70,7 +93,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose }) {
                             ) : (
                                 <Avatar
                                     src={null}
-                                    name={hunter?.name}
+                                    name={currentHunter?.name}
                                     className="w-full aspect-square rounded-2xl text-lg"
                                 />
                             )}
@@ -95,7 +118,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose }) {
                                     type="button"
                                     aria-label="Delete photo"
                                     disabled={!selectedPhotoUrl || saving}
-                                    onClick={handleRemovePhoto}
+                                    onClick={handleRemovePhotoClick}
                                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-600/80 text-white transition hover:bg-red-600 active:scale-95 disabled:opacity-40"
                                 >
                                     <X size={20} strokeWidth={3} />
@@ -110,20 +133,20 @@ export function EditProfileModal({ hunter, photoUrl, onClose }) {
                             <dl className="grid w-full grid-cols-[max-content_minmax(0,1fr)]">
                                 <InputRow
                                     label="Nickname"
-                                    value={hunter?.name}
+                                    value={currentHunter?.name}
                                     name="name"
                                     placeholder="Name on leaderboard"
                                     required={true}
                                 />
                                 <InputRow
                                     label="Socials"
-                                    value={hunter?.contact}
+                                    value={currentHunter?.contact}
                                     name="contact"
                                     placeholder="@handle or contact"
                                 />
                                 <InputRow
                                     label="About"
-                                    value={hunter?.description}
+                                    value={currentHunter?.description}
                                     name="description"
                                     placeholder="Short bio"
                                     type="textarea"
@@ -137,14 +160,14 @@ export function EditProfileModal({ hunter, photoUrl, onClose }) {
                                 />
                                 <InputRow
                                     label="Character"
-                                    value={hunter?.character}
+                                    value={currentHunter?.character}
                                     name="character"
                                     placeholder="Character name"
                                     required={!isInvisible}
                                 />
                                 <InputRow
                                     label="Series"
-                                    value={hunter?.series}
+                                    value={currentHunter?.series}
                                     name="series"
                                     placeholder="Anime, game, movie, etc."
                                     required={!isInvisible}
@@ -169,16 +192,24 @@ export function EditProfileModal({ hunter, photoUrl, onClose }) {
                 </div>
             </form>
 
-            {/* Full Photo Modal (includes delete confirmation modal) */}
+            {/* Full Photo Modal */}
             <PhotoModal
                 open={showPhotoModal}
-                hunterUid={hunter?.app_uid}
+                hunterUid={currentHunter?.app_uid}
                 photoUrl={selectedPhotoUrl}
-                characterName={hunter?.character}
+                characterName={currentHunter?.character}
                 onClose={() => {
                     setShowPhotoModal(false);
                 }}
                 onPhotoDeleted={handlePhotoDeleted}
+            />
+
+            {/* Delete Photo Confirmation Modal */}
+            <DeleteHunterPhotoModal
+                isOpen={showDeleteConfirm}
+                hunterUid={currentHunter?.app_uid}
+                onClose={() => setShowDeleteConfirm(false)}
+                onDeleted={handlePhotoDeleted}
             />
         </Modal>
     );

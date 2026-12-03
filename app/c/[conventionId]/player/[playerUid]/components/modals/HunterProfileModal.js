@@ -144,6 +144,7 @@ export function HunterProfileContent({ hunter, score, photoUrl, onClose, onPhoto
                     hunter={hunter}
                     photoUrl={photoUrl}
                     onClose={() => setShowEditModal(false)}
+                    onPhotoDeleted={onPhotoDeleted}
                 />
             )}
         </>
