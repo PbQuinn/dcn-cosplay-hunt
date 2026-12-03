@@ -272,8 +272,9 @@ export async function removePlayerPhotoFromPath(imagePath) {
             return { data: null, storageError: null };
         }
 
-        await deletePhotoFromStorage(imagePath);
-        const { data, error: updateError } = supabase
+        const storageError = await deletePhotoFromStorage(imagePath);
+
+        const { data, error: updateError } = await supabase
             .from("players")
             .update({ image_url: null })
             .eq("image_url", imagePath)

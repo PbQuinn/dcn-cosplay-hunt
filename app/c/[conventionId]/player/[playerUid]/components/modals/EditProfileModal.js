@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { Modal } from "@/lib/modals/Modal";
+import ConfirmationModal from "@/lib/modals/ConfirmationModal";
+import { FormSubmission } from "@/lib/data_transfer/FormSubmission";
+import { updatePlayer } from "@/app/actions/player";
 import { InputRow } from "@/lib/visual/InputRow";
 import Avatar from "../ui/Avatar";
 import { PhotoModal } from "./PhotoModal";
@@ -13,9 +16,12 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) 
     const [isInvisible, setIsInvisible] = useState(Boolean(hunter?.invisible));
     const [showPhotoModal, setShowPhotoModal] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [showUpdateConfirm, setShowUpdateConfirm] = useState(false);
+    const [pendingFormData, setPendingFormData] = useState(null);
     const [selectedPhotoUrl, setSelectedPhotoUrl] = useState(photoUrl || null);
     const [formVersion, setFormVersion] = useState(0);
     const [saving, setSaving] = useState(false);
+    const [submitError, setSubmitError] = useState(null);
 
     useEffect(() => {
         setCurrentHunter(hunter);
@@ -53,10 +59,42 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) 
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        setPendingFormData(formData);
+        setSubmitError(null);
+        setShowUpdateConfirm(true);
+    };
+
+    const handleConfirmUpdate = async () => {
+        if (!pendingFormData) return;
+
+        const playerUid = currentHunter?.app_uid ?? hunter?.app_uid;
         setSaving(true);
-        // TODO: Wire up your profile update action here
+        setSubmitError(null);
+
+        const response = await FormSubmission({
+            action: updatePlayer,
+            extraArgs: [playerUid],
+            formData: pendingFormData,
+            logExecution: true,
+            logPrefix: "EditProfileModal",
+            onSuccess: (updatedPlayer) => {
+                if (updatedPlayer) {
+                    setCurrentHunter(updatedPlayer);
+                }
+            },
+            onError: (_err, message) => {
+                setSubmitError(message);
+            },
+        });
+
         setSaving(false);
-        onClose?.();
+
+        if (response.ok) {
+            setShowUpdateConfirm(false);
+            setPendingFormData(null);
+            onClose?.();
+        }
     };
 
     return (
@@ -191,6 +229,24 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted }) 
                     </button>
                 </div>
             </form>
+
+            {/* Update Confirmation Modal */}
+            <ConfirmationModal
+                isOpen={showUpdateConfirm}
+                onClose={() => {
+                    if (saving) return;
+                    setShowUpdateConfirm(false);
+                    setSubmitError(null);
+                }}
+                onConfirm={handleConfirmUpdate}
+                title="Confirm Profile Changes"
+                description="Are you sure that you want to change your profile data? Your profile will have to be reapproved by staff."
+                confirmLabel="Yes, I understand"
+                loadingLabel="Saving..."
+                variant="primary"
+                isLoading={saving}
+                error={submitError}
+            />
 
             {/* Full Photo Modal */}
             <PhotoModal
