@@ -25,11 +25,11 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
     const [showPhotoModal, setShowPhotoModal] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [showUpdateConfirm, setShowUpdateConfirm] = useState(false);
-    const [pendingFormData, setPendingFormData] = useState(null);
+    const [pendingForm, setPendingForm] = useState(null);
     const [selectedPhotoUrl, setSelectedPhotoUrl] = useState(photoUrl || null);
     const [formVersion, setFormVersion] = useState(0);
     const [saving, setSaving] = useState(false);
-    const [submitError, setSubmitError] = useState(null);
+    const [error, setError] = useState("");
 
     useEffect(() => {
         setCurrentHunter(hunter);
@@ -71,50 +71,52 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
         }
     };
 
-    const handleSubmit = (e) => {
+    function handleFormSubmit(e) {
         e.preventDefault();
-        const formData = new FormData(e.currentTarget);
-        setPendingFormData(formData);
-        setSubmitError(null);
+        setError("");
+        setPendingForm({
+            formData: new FormData(e.currentTarget),
+            photoPreviewUrl: selectedPhotoUrl,
+        });
         setShowUpdateConfirm(true);
-    };
+    }
 
-    const handleConfirmUpdate = async () => {
-        if (!pendingFormData) {
+    async function handleSubmit(e) {
+        e?.preventDefault?.();
+        if (!pendingForm?.formData) {
             return;
         }
 
+        setSaving(true);
+        setError("");
+
+        const { formData, photoPreviewUrl } = pendingForm;
         const playerUid = currentHunter?.app_uid ?? hunter?.app_uid;
-        const uploadedFile = pendingFormData.get("photo");
+        const uploadedFile = formData.get("photo");
         const hasUploadedFile = uploadedFile instanceof File && uploadedFile.size > 0;
 
-        setSaving(true);
-        setSubmitError(null);
-
-        const response = await FormSubmission({
+        const res = await FormSubmission({
             action: updatePlayer,
             extraArgs: [playerUid],
-            formData: pendingFormData,
-            logExecution: true,
-            logPrefix: "EditProfileModal",
+            formData,
             onSuccess: (updatedPlayer) => {
                 const nextHunter = updatedPlayer ?? {
                     ...currentHunter,
-                    name: pendingFormData.get("name") ?? currentHunter?.name,
-                    contact: pendingFormData.get("contact") ?? currentHunter?.contact,
-                    description: pendingFormData.get("description") ?? currentHunter?.description,
-                    invisible: pendingFormData.get("invisible") === "on",
-                    character: pendingFormData.get("character") ?? currentHunter?.character,
-                    series: pendingFormData.get("series") ?? currentHunter?.series,
+                    name: formData.get("name") ?? currentHunter?.name,
+                    contact: formData.get("contact") ?? currentHunter?.contact,
+                    description: formData.get("description") ?? currentHunter?.description,
+                    invisible: formData.get("invisible") === "on",
+                    character: formData.get("character") ?? currentHunter?.character,
+                    series: formData.get("series") ?? currentHunter?.series,
                 };
 
                 const version = Date.now();
                 const baseUrl =
                     updatedPlayer?.image_url ||
                     updatedPlayer?.photoUrl ||
-                    (hasUploadedFile && selectedPhotoUrl?.startsWith("blob:")
-                        ? selectedPhotoUrl
-                        : selectedPhotoUrl || photoUrl);
+                    (hasUploadedFile && photoPreviewUrl?.startsWith("blob:")
+                        ? photoPreviewUrl
+                        : photoPreviewUrl || photoUrl);
 
                 const nextPhotoUrl = withCacheBust(baseUrl, version);
 
@@ -126,23 +128,25 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
 
                 onProfileUpdated?.(nextHunter, nextPhotoUrl, version);
             },
-            onError: (_err, message) => {
+            onError: (err) => {
                 console.error(
-                    `%c[EditProfileModal] FormSubmission onError:`,
-                    "color: #ef4444;",
-                    { message, error: _err }
+                    `%c[EditProfileModal] updatePlayer failed:`,
+                    "color: #ef4444; font-weight: bold;",
+                    err
                 );
-                setSubmitError(message);
             },
         });
 
         setSaving(false);
 
-        if (response.ok) {
-            setShowUpdateConfirm(false);
-            setPendingFormData(null);
+        if (!res.ok) {
+            setError(res.error);
+            return;
         }
-    };
+
+        setShowUpdateConfirm(false);
+        setPendingForm(null);
+    }
 
     return (
         <Modal
@@ -158,7 +162,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
                 Edit Profile
             </h2>
 
-            <form key={formVersion} onSubmit={handleSubmit}>
+            <form key={formVersion} onSubmit={handleFormSubmit}>
                 <div className="grid w-full min-h-0 grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                     <section className="flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-between gap-4 p-1 text-center">
                         <div className="flex min-h-0 w-full flex-1 items-center justify-center">
@@ -291,16 +295,16 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
                 onClose={() => {
                     if (saving) return;
                     setShowUpdateConfirm(false);
-                    setSubmitError(null);
+                    setError("");
                 }}
-                onConfirm={handleConfirmUpdate}
+                onConfirm={handleSubmit}
                 title="Confirm Profile Changes"
                 description="Are you sure that you want to change your profile data? Your profile will have to be reapproved by staff."
                 confirmLabel="Yes, I understand"
                 loadingLabel="Saving..."
                 variant="primary"
                 isLoading={saving}
-                error={submitError}
+                error={error}
             />
 
             {/* Full Photo Modal */}
