@@ -19,6 +19,17 @@ function withCacheBust(url, version) {
     return `${url}${separator}v=${version}`;
 }
 
+function stripCacheBust(url) {
+    if (!url || url.startsWith("blob:") || url.startsWith("data:")) {
+        return url;
+    }
+    return url.replace(/([?&])v=\d+(&|$)/, (_, prefix, suffix) => {
+        if (prefix === "?" && suffix === "&") return "?";
+        if (prefix === "&") return suffix;
+        return "";
+    }).replace(/\?$/, "");
+}
+
 export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, onProfileUpdated }) {
     const [currentHunter, setCurrentHunter] = useState(hunter);
     const [isInvisible, setIsInvisible] = useState(Boolean(hunter?.invisible));
@@ -111,12 +122,16 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
                 };
 
                 const version = Date.now();
+                const routeCandidate =
+                    stripCacheBust(photoUrl) ||
+                    (photoPreviewUrl && !photoPreviewUrl.startsWith("blob:")
+                        ? stripCacheBust(photoPreviewUrl)
+                        : null);
+
                 const baseUrl =
-                    updatedPlayer?.image_url ||
-                    updatedPlayer?.photoUrl ||
-                    (hasUploadedFile && photoPreviewUrl?.startsWith("blob:")
+                    hasUploadedFile && photoPreviewUrl?.startsWith("blob:")
                         ? photoPreviewUrl
-                        : photoPreviewUrl || photoUrl);
+                        : routeCandidate || photoPreviewUrl || photoUrl;
 
                 const nextPhotoUrl = withCacheBust(baseUrl, version);
 
