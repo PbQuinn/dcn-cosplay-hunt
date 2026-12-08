@@ -23,11 +23,13 @@ function stripCacheBust(url) {
     if (!url || url.startsWith("blob:") || url.startsWith("data:")) {
         return url;
     }
-    return url.replace(/([?&])v=\d+(&|$)/, (_, prefix, suffix) => {
-        if (prefix === "?" && suffix === "&") return "?";
-        if (prefix === "&") return suffix;
-        return "";
-    }).replace(/\?$/, "");
+    return url
+        .replace(/([?&])v=\d+(&|$)/, (_, prefix, suffix) => {
+            if (prefix === "?" && suffix === "&") return "?";
+            if (prefix === "&") return suffix;
+            return "";
+        })
+        .replace(/\?$/, "");
 }
 
 export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, onProfileUpdated }) {
@@ -42,11 +44,14 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
+    const hunterUid = hunter?.app_uid;
+    const hunterInvisible = Boolean(hunter?.invisible);
+
     useEffect(() => {
         setCurrentHunter(hunter);
-        setIsInvisible(Boolean(hunter?.invisible));
+        setIsInvisible(hunterInvisible);
         setFormVersion((prev) => prev + 1);
-    }, [hunter]);
+    }, [hunterUid, hunterInvisible]);
 
     useEffect(() => {
         setSelectedPhotoUrl(photoUrl || null);
@@ -111,15 +116,28 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
             extraArgs: [playerUid],
             formData,
             onSuccess: (updatedPlayer) => {
-                const nextHunter = updatedPlayer ?? {
-                    ...currentHunter,
-                    name: formData.get("name") ?? currentHunter?.name,
-                    contact: formData.get("contact") ?? currentHunter?.contact,
-                    description: formData.get("description") ?? currentHunter?.description,
-                    invisible: formData.get("invisible") === "on",
-                    character: formData.get("character") ?? currentHunter?.character,
-                    series: formData.get("series") ?? currentHunter?.series,
-                };
+                const nextInvisible =
+                    typeof updatedPlayer?.invisible === "boolean"
+                        ? updatedPlayer.invisible
+                        : formData.get("invisible") === "on";
+
+                const nextHunter = updatedPlayer
+                    ? {
+                        ...currentHunter,
+                        ...updatedPlayer,
+                        approved: updatedPlayer.approved ?? 0,
+                        invisible: nextInvisible,
+                    }
+                    : {
+                        ...currentHunter,
+                        name: formData.get("name") ?? currentHunter?.name,
+                        contact: formData.get("contact") ?? currentHunter?.contact,
+                        description: formData.get("description") ?? currentHunter?.description,
+                        invisible: nextInvisible,
+                        character: formData.get("character") ?? currentHunter?.character,
+                        series: formData.get("series") ?? currentHunter?.series,
+                        approved: 0,
+                    };
 
                 const version = Date.now();
                 const routeCandidate =
