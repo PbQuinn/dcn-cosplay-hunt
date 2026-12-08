@@ -64,6 +64,12 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
         };
     }, [selectedPhotoUrl]);
 
+    const hasPhoto = Boolean(selectedPhotoUrl);
+    const avatarName =
+        isInvisible && !hasPhoto
+            ? currentHunter?.name
+            : currentHunter?.character || currentHunter?.name;
+
     const handlePhotoChange = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -199,7 +205,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
                 <div className="grid w-full min-h-0 grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                     <section className="flex min-h-0 min-w-0 h-full w-full flex-col items-center justify-between gap-4 p-1 text-center">
                         <div className="flex min-h-0 w-full flex-1 items-center justify-center">
-                            {selectedPhotoUrl ? (
+                            {hasPhoto ? (
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -209,7 +215,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
                                 >
                                     <Avatar
                                         src={selectedPhotoUrl}
-                                        name={currentHunter?.character}
+                                        name={avatarName}
                                         className="w-full aspect-square cursor-pointer rounded-2xl text-lg transition-opacity group-hover:opacity-90"
                                     />
                                     <span className="font-body text-xs text-parchment/60 group-hover:text-parchment/85">
@@ -219,7 +225,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
                             ) : (
                                 <Avatar
                                     src={null}
-                                    name={currentHunter?.name}
+                                    name={avatarName}
                                     className="w-full aspect-square rounded-2xl text-lg"
                                 />
                             )}
