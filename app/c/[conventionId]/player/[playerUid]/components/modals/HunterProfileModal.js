@@ -109,7 +109,7 @@ export function HunterProfileContent({
                             key={`hunter-avatar-visible-${photoVersion}`}
                             src={currentPhotoUrl}
                             name={currentHunter?.character}
-                            className="h-16 w-16 cursor-pointer rounded-2xl text-lg transition-opacity hover:opacity-90"
+                            className="h-16 w-16 rounded-2xl text-lg"
                         />
                     ) : (
                         <Avatar
