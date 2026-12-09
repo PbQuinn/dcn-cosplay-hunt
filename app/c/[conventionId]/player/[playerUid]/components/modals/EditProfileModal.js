@@ -10,6 +10,7 @@ import { InputRow } from "@/lib/visual/InputRow";
 import Avatar from "../ui/Avatar";
 import { PhotoModal } from "./PhotoModal";
 import { DeleteHunterPhotoModal } from "./DeleteHunterPhotoModal";
+import { approvalStatuses } from "@/lib/constants";
 
 function withCacheBust(url, version) {
     if (!url || url.startsWith("blob:") || url.startsWith("data:")) {
@@ -49,9 +50,8 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
 
     useEffect(() => {
         setCurrentHunter(hunter);
-        setIsInvisible(hunterInvisible);
-        setFormVersion((prev) => prev + 1);
-    }, [hunterUid, hunterInvisible]);
+        setIsInvisible(Boolean(hunter?.invisible));
+    }, [hunter]);
 
     useEffect(() => {
         setSelectedPhotoUrl(photoUrl || null);
@@ -131,7 +131,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
                     ? {
                         ...currentHunter,
                         ...updatedPlayer,
-                        approved: updatedPlayer.approved ?? 0,
+                        approved: updatedPlayer.approved ?? approvalStatuses.PENDING,
                         invisible: nextInvisible,
                     }
                     : {
@@ -142,7 +142,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
                         invisible: nextInvisible,
                         character: formData.get("character") ?? currentHunter?.character,
                         series: formData.get("series") ?? currentHunter?.series,
-                        approved: 0,
+                        approved: approvalStatuses.PENDING,
                     };
 
                 const version = Date.now();

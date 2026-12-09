@@ -8,6 +8,7 @@ import { updatePlayerVisibility } from "@/app/actions/player";
 import { DetailRow } from "../ui/DetailedRow";
 import ConfirmationModal from "@/lib/modals/ConfirmationModal";
 import { EditProfileModal } from "./EditProfileModal";
+import { approvalStatuses } from "@/lib/constants";
 
 export function HunterProfileContent({
     hunter,
@@ -39,6 +40,7 @@ export function HunterProfileContent({
         const mergedHunter = {
             ...currentHunter,
             ...updatedPlayer,
+            approved: updatedPlayer?.approved ?? approvalStatuses.PENDING,
             invisible:
                 typeof updatedPlayer?.invisible === "boolean"
                     ? updatedPlayer.invisible

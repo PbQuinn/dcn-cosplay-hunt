@@ -208,6 +208,7 @@ export async function updatePlayer(playerUid, formData) {
             series,
             contact,
             description,
+            approved: approvalStatuses.PENDING,
         };
 
         if (hasNewPhoto) {

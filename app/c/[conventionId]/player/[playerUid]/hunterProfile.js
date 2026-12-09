@@ -18,10 +18,14 @@ import { HunterProfileContent } from "./components/modals/HunterProfileModal";
 import { NoCharFoundModal } from "./components/modals/NoCharFoundModal";
 import ConfirmationModal from "@/lib/modals/ConfirmationModal";
 
+import { useRouter } from "next/navigation";
+import { approvalStatuses } from "@/lib/constants";
+
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
 export default function HunterPage({ convention, hunter, targets }) {
+  const router = useRouter();
   const [currentHunter, setCurrentHunter] = useState(hunter);
   const [infoTargetId, setInfoTargetId] = useState(null);
   const [captureTarget, setCaptureTarget] = useState(null);
@@ -206,6 +210,7 @@ export default function HunterPage({ convention, hunter, targets }) {
       return {
         ...prev,
         ...updatedPlayer,
+        approved: updatedPlayer?.approved ?? approvalStatuses.PENDING,
         invisible:
           typeof updatedPlayer?.invisible === "boolean"
             ? updatedPlayer.invisible
@@ -220,6 +225,9 @@ export default function HunterPage({ convention, hunter, targets }) {
     if (nextPhotoUrl) {
       setHunterPhotoUrl(nextPhotoUrl);
     }
+
+    // Re-sync Next.js server cache with the updated DB row
+    router.refresh();
   };
 
   const resolvedHunter = currentHunter

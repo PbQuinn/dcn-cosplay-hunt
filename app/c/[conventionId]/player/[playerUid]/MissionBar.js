@@ -2,23 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { UserRound, ChevronRight, Minus, Check, X } from "lucide-react";
+import { approvalStatuses, approvalStatusLabels } from "@/lib/constants";
 import Avatar from "./components/ui/Avatar";
 
 // ---------------------------------------------------------------------------
 // Status badge configuration
 // ---------------------------------------------------------------------------
-const APPROVAL_STATUS = {
-    0: {
+const STATUS_STYLES = {
+    [approvalStatuses.PENDING]: {
         label: "Pending approval",
         bg: "bg-amber-500",
         Icon: Minus,
     },
-    1: {
+    [approvalStatuses.APPROVED]: {
         label: "Approved",
         bg: "bg-emerald-500",
         Icon: Check,
     },
-    2: {
+    [approvalStatuses.REJECTED]: {
         label: "Rejected",
         bg: "bg-rose-500",
         Icon: X,
@@ -29,22 +30,15 @@ const APPROVAL_STATUS = {
 // Top mission bar
 // ---------------------------------------------------------------------------
 export function MissionBar({ hunter, score, photoUrl, onOpenProfile }) {
-    const [currentHunter, setCurrentHunter] = useState(hunter);
-    const [currentVisibilityStatus, setCurrentVisibilityStatus] = useState(Boolean(hunter?.invisible));
-    const [currentPhotoUrl, setCurrentPhotoUrl] = useState(photoUrl || null);
     const [photoVersion, setPhotoVersion] = useState(0);
 
     useEffect(() => {
-        setCurrentHunter(hunter);
-        setCurrentVisibilityStatus(Boolean(hunter?.invisible));
-    }, [hunter]);
-
-    useEffect(() => {
-        setCurrentPhotoUrl(photoUrl || null);
         setPhotoVersion((prev) => prev + 1);
     }, [photoUrl]);
 
-    const status = APPROVAL_STATUS[currentHunter?.approved] ?? APPROVAL_STATUS[0];
+    const isInvisible = Boolean(hunter?.invisible);
+    const statusKey = hunter?.approved ?? approvalStatuses.PENDING;
+    const status = STATUS_STYLES[statusKey] ?? STATUS_STYLES[approvalStatuses.PENDING];
     const StatusIcon = status.Icon;
 
     return (
@@ -56,18 +50,18 @@ export function MissionBar({ hunter, score, photoUrl, onOpenProfile }) {
             >
                 <Avatar
                     key={`mission-avatar-${photoVersion}`}
-                    src={currentVisibilityStatus ? null : currentPhotoUrl}
-                    name={currentVisibilityStatus ? currentHunter?.name : currentHunter?.character}
+                    src={isInvisible ? null : (photoUrl || null)}
+                    name={isInvisible ? hunter?.name : hunter?.character}
                     className="h-9 w-9 rounded-full text-[11px]"
                 />
                 <span className="rounded-lg border border-parchment/10 bg-ink-light px-2.5 py-1 font-mono text-[15px] tracking-wide text-parchment">
-                    Your code: {currentHunter?.code ? String(currentHunter.code).padStart(4, "0") : "----"}
+                    Your code: {hunter?.code ? String(hunter.code).padStart(4, "0") : "----"}
                 </span>
 
                 {/* Profile Status Indicator */}
                 <span
-                    title={status.label}
-                    aria-label={status.label}
+                    title={status.label ?? approvalStatusLabels[statusKey]}
+                    aria-label={status.label ?? approvalStatusLabels[statusKey]}
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white shadow-sm ${status.bg}`}
                 >
                     <StatusIcon size={12} strokeWidth={3} />
