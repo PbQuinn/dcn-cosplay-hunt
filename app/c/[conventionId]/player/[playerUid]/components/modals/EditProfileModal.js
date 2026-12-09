@@ -33,9 +33,20 @@ function stripCacheBust(url) {
         .replace(/\?$/, "");
 }
 
-export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, onProfileUpdated }) {
+export function EditProfileModal({
+    hunter,
+    photoUrl,
+    noticeMessage = "",
+    forceVisible = false,
+    onClose,
+    onPhotoDeleted,
+    onProfileUpdated,
+}) {
     const [currentHunter, setCurrentHunter] = useState(hunter);
-    const [isInvisible, setIsInvisible] = useState(Boolean(hunter?.invisible));
+    const [isInvisible, setIsInvisible] = useState(
+        forceVisible ? false : Boolean(hunter?.invisible)
+    );
+    const [activeNotice, setActiveNotice] = useState(noticeMessage);
     const [showPhotoModal, setShowPhotoModal] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [showUpdateConfirm, setShowUpdateConfirm] = useState(false);
@@ -45,13 +56,14 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
-    const hunterUid = hunter?.app_uid;
-    const hunterInvisible = Boolean(hunter?.invisible);
-
     useEffect(() => {
         setCurrentHunter(hunter);
-        setIsInvisible(Boolean(hunter?.invisible));
-    }, [hunter]);
+        setIsInvisible(forceVisible ? false : Boolean(hunter?.invisible));
+    }, [hunter, forceVisible]);
+
+    useEffect(() => {
+        setActiveNotice(noticeMessage);
+    }, [noticeMessage]);
 
     useEffect(() => {
         setSelectedPhotoUrl(photoUrl || null);
@@ -183,6 +195,7 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
             return;
         }
 
+        setActiveNotice("");
         setShowUpdateConfirm(false);
         setPendingForm(null);
     }
@@ -197,9 +210,18 @@ export function EditProfileModal({ hunter, photoUrl, onClose, onPhotoDeleted, on
             panelClassName="relative max-h-[86vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-parchment/10 bg-ink-light px-6 py-5"
             handleClassName=""
         >
-            <h2 id="profile-edit-title" className="font-display text-2xl text-parchment mb-4">
+            <h2 id="profile-edit-title" className="font-display text-2xl text-parchment mb-2">
                 Edit Profile
             </h2>
+
+            {activeNotice && (
+                <p
+                    role="alert"
+                    className="mb-4 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3.5 py-2.5 font-body text-sm text-amber-200"
+                >
+                    {activeNotice}
+                </p>
+            )}
 
             <form key={formVersion} onSubmit={handleFormSubmit}>
                 <div className="grid w-full min-h-0 grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">

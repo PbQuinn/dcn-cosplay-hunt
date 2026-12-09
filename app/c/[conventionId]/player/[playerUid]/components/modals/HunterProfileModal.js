@@ -25,6 +25,11 @@ export function HunterProfileContent({
     const [isUpdating, setIsUpdating] = useState(false);
     const [currentPhotoUrl, setCurrentPhotoUrl] = useState(photoUrl || null);
     const [photoVersion, setPhotoVersion] = useState(0);
+    const [editModalConfig, setEditModalConfig] = useState({
+        open: false,
+        message: "",
+        uncheckInvisible: false,
+    });
 
     useEffect(() => {
         setCurrentHunter(hunter);
@@ -94,6 +99,25 @@ export function HunterProfileContent({
         }
     };
 
+    const hasRequiredVisibleFields = Boolean(
+        (currentHunter?.image_url || currentPhotoUrl) &&
+        currentHunter?.character?.trim() &&
+        currentHunter?.series?.trim()
+    );
+
+    const handleTurnVisibleClick = () => {
+        if (!hasRequiredVisibleFields) {
+            setEditModalConfig({
+                open: true,
+                message: "Fill in the required fields to make your profile visible",
+                uncheckInvisible: true,
+            });
+            return;
+        }
+
+        setShowConfirm(true);
+    };
+
     return (
         <>
             <Modal
@@ -154,7 +178,13 @@ export function HunterProfileContent({
                 <div className="mt-10 mb-4 flex flex-wrap items-center justify-center gap-10 border-parchment/10">
                     <button
                         type="button"
-                        onClick={() => setShowEditModal(true)}
+                        onClick={() =>
+                            setEditModalConfig({
+                                open: true,
+                                message: "",
+                                uncheckInvisible: false,
+                            })
+                        }
                         className="btn-secondary px-4 py-2 text-sm"
                     >
                         Edit profile
@@ -174,9 +204,7 @@ export function HunterProfileContent({
                         <button
                             type="button"
                             className="btn-primary px-5 py-2.5 text-sm"
-                            onClick={() => {
-                                setShowConfirm(true);
-                            }}
+                            onClick={handleTurnVisibleClick}
                         >
                             Turn visible
                         </button>
@@ -204,11 +232,19 @@ export function HunterProfileContent({
             />
 
             {/* Edit Profile Modal */}
-            {showEditModal && (
+            {editModalConfig.open && (
                 <EditProfileModal
                     hunter={currentHunter}
                     photoUrl={currentPhotoUrl}
-                    onClose={() => setShowEditModal(false)}
+                    noticeMessage={editModalConfig.message}
+                    forceVisible={editModalConfig.uncheckInvisible}
+                    onClose={() =>
+                        setEditModalConfig({
+                            open: false,
+                            message: "",
+                            uncheckInvisible: false,
+                        })
+                    }
                     onPhotoDeleted={handlePhotoDeletedInternal}
                     onProfileUpdated={handleProfileUpdated}
                 />
