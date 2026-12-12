@@ -2,15 +2,16 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabaseServer";
 import { loadPlayerFromUid } from "@/app/actions/player";
+import { readHunterSession } from "@/lib/hunterSession";
 
 export async function GET(request, { params }) {
   // 1. Properly await and extract conventionId and playerUid matching folder structure
   const { conventionId, playerUid } = await params;
 
   const cookieStore = await cookies();
-  const appUid = cookieStore.get("hunter_app_uid")?.value;
+  const session = readHunterSession(cookieStore);
 
-  if (!appUid) {
+  if (!session || session.uid !== playerUid || session.cid !== conventionId) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

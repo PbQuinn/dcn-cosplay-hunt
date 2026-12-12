@@ -3,18 +3,35 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-export async function landPlayer(conventionId, playerUid) {
-    // Set persistent cookie
-    const cookieStore = await cookies();
+function getCookieExpirationDate() {
+    const now = new Date();
+    const nextExpiration = new Date(now);
 
-    cookieStore.set("hunter_app_uid", playerUid, {
+    nextExpiration.setHours(4, 0, 0, 0);
+
+    if (now >= nextExpiration) {
+        nextExpiration.setDate(nextExpiration.getDate() + 1);
+    }
+
+    return nextExpiration;
+}
+
+export async function landPlayer(conventionId, playerUid) {
+    const cookieStore = await cookies();
+    const expires = getCookieExpirationDate();
+
+    const payload = JSON.stringify({
+        uid: String(playerUid),
+        cid: String(conventionId),
+    });
+
+    cookieStore.set("hunter_app_session", payload, {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 365,
+        expires,
         path: "/",
     });
 
-    // Send the player directly to their page.
     redirect(`/c/${conventionId}/player/${playerUid}`);
 }
