@@ -428,14 +428,19 @@ export async function loadPlayers(conventionId) {
 }
 
 export async function loadPlayerFromUid(playerUid) {
-    if (!playerUid) {
-        return null;
+    const isArray = Array.isArray(playerUid);
+
+    if (!playerUid || (isArray && playerUid.length === 0)) {
+        return isArray ? [] : null;
     }
 
-    const { data: player, error } = await supabase
-        .from("players")
-        .select("*")
-        .eq("app_uid", playerUid);
+    let query = supabase.from("players").select("*");
+
+    query = isArray
+        ? query.in("app_uid", playerUid)
+        : query.eq("app_uid", playerUid);
+
+    const { data: players, error } = await query;
 
     if (error) {
         console.error("❌ [loadPlayerFromUid] Supabase Query Error:", {
@@ -444,10 +449,10 @@ export async function loadPlayerFromUid(playerUid) {
             details: error.details,
             hint: error.hint,
         });
-        return null;
+        return isArray ? [] : null;
     }
 
-    return player?.[0] || null;
+    return isArray ? (players ?? []) : (players?.[0] ?? null);
 }
 
 // Load player UID from recovery code
