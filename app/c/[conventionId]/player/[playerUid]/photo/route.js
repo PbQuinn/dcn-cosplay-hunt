@@ -11,7 +11,7 @@ export async function GET(request, { params }) {
   const cookieStore = await cookies();
   const session = readHunterSession(cookieStore);
 
-  if (!session || session.uid !== playerUid || session.cid !== conventionId) {
+  if (!session || session.cid !== conventionId) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 
