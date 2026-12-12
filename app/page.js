@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import CosplayHunt from "./CosplayHunt";
 import { getCurrentConvention } from "./actions/convention";
 import { loadPlayerFromUid } from "./actions/player";
+import { readHunterSession } from "@/lib/hunterSession";
 
 export default async function Page() {
   let conventionData = await getCurrentConvention();
@@ -9,11 +10,10 @@ export default async function Page() {
 
   if (conventionData) {
     const cookieStore = await cookies();
-    const hunterId = cookieStore.get("hunter_app_uid")?.value ?? null;
+    const session = readHunterSession(cookieStore);
 
-    if (hunterId) {
-      const foundHunterData = await loadPlayerFromUid(hunterId);
-      hunterData = foundHunterData;
+    if (session && session.cid === String(conventionData.id)) {
+      hunterData = await loadPlayerFromUid(session.uid);
     }
 
     return <CosplayHunt convention={conventionData} hunter={hunterData} />;
