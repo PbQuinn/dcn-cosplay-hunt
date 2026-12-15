@@ -38,7 +38,8 @@ create table if not exists players (
   approved int not null,
   created_at timestamptz not null default now(),
   last_refresh timestamptz default null,
-  recovery_code text
+  recovery_code text,
+  reject_reason text default null
 );
 
 create table if not exists captures (
