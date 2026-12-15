@@ -262,9 +262,18 @@ export async function updatePlayerLastRefresh(playerUid, status) {
 }
 
 export async function updatePlayerApproval(playerUid, status) {
+    const updates = { approved: status };
+
+    if (
+        status === approvalStatuses.APPROVED ||
+        status === approvalStatuses.PENDING
+    ) {
+        updates.reject_reason = null;
+    }
+
     const { data, error } = await supabase
         .from("players")
-        .update({ approved: status })
+        .update(updates)
         .eq("id", playerUid)
         .select();
 
