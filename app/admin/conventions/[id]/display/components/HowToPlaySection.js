@@ -9,7 +9,7 @@ export default function HowToPlaySection() {
                 {/* QR Code Container */}
                 <section className="flex h-full w-full items-center justify-center p-1 text-center overflow-hidden">
                     <img
-                        src="https://hyzullnybsghptluvbrw.supabase.co/storage/v1/object/public/dcn-branding/cosplay-hunt-qr.png"
+                        src="https://dodo.sau.moe/storage/v1/object/public/branding/qr-cos-hunt.png"
                         alt="Cosplay Hunt QR Code"
                         className="max-h-full max-w-full rounded-lg object-contain"
                     />
@@ -20,7 +20,7 @@ export default function HowToPlaySection() {
                     <ol className="list-inside list-decimal space-y-3 text-center text-2xl font-medium leading-snug">
                         <li>
                             <span>
-                                Go to <b className="text-3xl font-extrabold">dynamocosplaynexus.nl</b>
+                                Go to <b className="text-3xl font-extrabold">cos-hunt.moe</b>
                                 <br />
                                 or scan the QR code
                             </span>
