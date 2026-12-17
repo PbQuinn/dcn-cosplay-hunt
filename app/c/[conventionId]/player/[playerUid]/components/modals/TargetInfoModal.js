@@ -38,13 +38,15 @@ export function TargetInfoContent({
         setCurrentApprovedStatus(target?.approved);
         setCurrentRejectReason(target?.reject_reason || null);
         setIsRejectModalOpen(false);
-    }, [target?.id, target?.approved, target?.reject_reason, photoUrl]);
+    }, [target?.app_uid, target?.approved, target?.reject_reason, photoUrl]);
 
     if (!target) {
         return null;
     }
 
     const showImage = Boolean(photoUrl) && !errored;
+    const isRejected = currentApprovedStatus === approvalStatuses.REJECTED;
+    const rejectReason = currentRejectReason?.trim() || null;
 
     const handleCaptureClick = () => {
         if (onOpenCapture && target) {
@@ -54,7 +56,7 @@ export function TargetInfoContent({
     };
 
     const updateApprovalStatus = async (status) => {
-        if (!target?.id) {
+        if (!target?.app_uid) {
             return;
         }
 
@@ -136,10 +138,10 @@ export function TargetInfoContent({
                         {target.character || "Unidentified Cosplayer"}
                     </h2>
 
-                    {isAdmin && currentRejectReason && (
+                    {isAdmin && isRejected && (
                         <ErrorBubble
                             title="Rejection Reason"
-                            message={currentRejectReason}
+                            message={rejectReason || "No reason provided."}
                             className="mb-3 mt-2"
                         />
                     )}
