@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Eyebrow } from "../ui/Eyebrow";
 import { Modal } from "@/lib/modals/Modal";
+import { ErrorBubble } from "@/lib/ui/ErrorBubble";
 import { initialsFor } from "../utils/hunterUtils";
 import { approvalStatusLabels, approvalStatuses } from "@/lib/constants";
 import { updatePlayerApproval } from "@/app/actions/player";
@@ -28,14 +29,16 @@ export function TargetInfoContent({
 
     const [errored, setErrored] = useState(false);
     const [currentApprovedStatus, setCurrentApprovedStatus] = useState(target?.approved);
+    const [currentRejectReason, setCurrentRejectReason] = useState(target?.reject_reason || null);
     const [isUpdating, setIsUpdating] = useState(false);
     const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
 
     useEffect(() => {
         setErrored(false);
         setCurrentApprovedStatus(target?.approved);
+        setCurrentRejectReason(target?.reject_reason || null);
         setIsRejectModalOpen(false);
-    }, [target?.id, target?.approved, photoUrl]);
+    }, [target?.id, target?.approved, target?.reject_reason, photoUrl]);
 
     if (!target) {
         return null;
@@ -62,6 +65,13 @@ export function TargetInfoContent({
 
             setCurrentApprovedStatus(status);
 
+            if (
+                status === approvalStatuses.APPROVED ||
+                status === approvalStatuses.PENDING
+            ) {
+                setCurrentRejectReason(null);
+            }
+
             if (onUpdateTarget && data?.[0]) {
                 onUpdateTarget(data[0]);
             }
@@ -82,6 +92,7 @@ export function TargetInfoContent({
 
     const handleHunterRejected = (updatedTarget) => {
         setCurrentApprovedStatus(approvalStatuses.REJECTED);
+        setCurrentRejectReason(updatedTarget?.reject_reason || null);
 
         if (onUpdateTarget && updatedTarget) {
             onUpdateTarget(updatedTarget);
@@ -124,6 +135,14 @@ export function TargetInfoContent({
                     >
                         {target.character || "Unidentified Cosplayer"}
                     </h2>
+
+                    {isAdmin && currentRejectReason && (
+                        <ErrorBubble
+                            title="Rejection Reason"
+                            message={currentRejectReason}
+                            className="mb-3 mt-2"
+                        />
+                    )}
 
                     {target.description && (
                         <p className="mb-4 font-body text-[15px] italic leading-relaxed text-parchment/90">
@@ -200,7 +219,7 @@ export function TargetInfoContent({
 
             {isAdmin && isRejectModalOpen && (
                 <RejectHunterModal
-                    target={target}
+                    target={{ ...target, reject_reason: currentRejectReason }}
                     onClose={() => setIsRejectModalOpen(false)}
                     onRejected={handleHunterRejected}
                 />
