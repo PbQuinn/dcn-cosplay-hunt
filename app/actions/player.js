@@ -60,6 +60,7 @@ export async function createPlayer(conventionId, formData) {
         invisible,
         image_url: photoPath,
         recovery_code: recoveryCode,
+        reject_reason: null,
     };
 
     const { error } = await supabase.from("players").insert(newRow);
@@ -261,9 +262,29 @@ export async function updatePlayerLastRefresh(playerUid, status) {
 }
 
 export async function updatePlayerApproval(playerUid, status) {
+    const updates = { approved: status };
+
+    if (
+        status === approvalStatuses.APPROVED ||
+        status === approvalStatuses.PENDING
+    ) {
+        updates.reject_reason = null;
+    }
+
     const { data, error } = await supabase
         .from("players")
-        .update({ approved: status })
+        .update(updates)
+        .eq("app_uid", playerUid)
+        .select();
+
+    if (error) throw new Error(error.message);
+    return data;
+}
+
+export async function updatePlayerRejection(playerUid, message) {
+    const { data, error } = await supabase
+        .from("players")
+        .update({ reject_reason: message })
         .eq("id", playerUid)
         .select();
 
