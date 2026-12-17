@@ -274,7 +274,7 @@ export async function updatePlayerApproval(playerUid, status) {
     const { data, error } = await supabase
         .from("players")
         .update(updates)
-        .eq("id", playerUid)
+        .eq("app_uid", playerUid)
         .select();
 
     if (error) throw new Error(error.message);

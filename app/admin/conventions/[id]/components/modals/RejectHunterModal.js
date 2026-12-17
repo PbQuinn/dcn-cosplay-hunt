@@ -37,7 +37,7 @@ export function RejectHunterModal({
                 const trimmedReason = reason.trim();
                 await updatePlayerRejection(target.id, trimmedReason);
                 const updatedData = await updatePlayerApproval(
-                    target.id,
+                    target.app_uid,
                     approvalStatuses.REJECTED
                 );
                 return updatedData?.[0] ?? {

@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { Modal } from "@/lib/modals/Modal";
 import ConfirmationModal from "@/lib/modals/ConfirmationModal";
 import { FormSubmission } from "@/lib/data_transfer/FormSubmission";
-import { updatePlayer } from "@/app/actions/player";
+import { updatePlayer, updatePlayerApproval } from "@/app/actions/player";
 import { InputRow } from "@/lib/visual/InputRow";
 import Avatar from "../ui/Avatar";
 import { PhotoModal } from "./PhotoModal";
@@ -133,28 +133,54 @@ export function EditProfileModal({
             action: updatePlayer,
             extraArgs: [playerUid],
             formData,
-            onSuccess: (updatedPlayer) => {
+            onSuccess: async (updatedPlayer) => {
+                let approvalData = null;
+
+                if (playerUid) {
+                    const res = await updatePlayerApproval(
+                        playerUid,
+                        approvalStatuses.PENDING
+                    );
+                    approvalData = res?.[0] ?? null;
+                }
+
                 const nextInvisible =
-                    typeof updatedPlayer?.invisible === "boolean"
-                        ? updatedPlayer.invisible
-                        : formData.get("invisible") === "on";
+                    typeof approvalData?.invisible === "boolean"
+                        ? approvalData.invisible
+                        : typeof updatedPlayer?.invisible === "boolean"
+                            ? updatedPlayer.invisible
+                            : formData.get("invisible") === "on";
+
+                const nextApproved =
+                    approvalData?.approved ??
+                    updatedPlayer?.approved ??
+                    approvalStatuses.PENDING;
+
+                const nextRejectReason =
+                    approvalData && "reject_reason" in approvalData
+                        ? approvalData.reject_reason
+                        : null;
 
                 const nextHunter = updatedPlayer
                     ? {
                         ...currentHunter,
                         ...updatedPlayer,
-                        approved: updatedPlayer.approved ?? approvalStatuses.PENDING,
+                        ...approvalData,
+                        approved: nextApproved,
+                        reject_reason: nextRejectReason,
                         invisible: nextInvisible,
                     }
                     : {
                         ...currentHunter,
+                        ...(approvalData || {}),
                         name: formData.get("name") ?? currentHunter?.name,
                         contact: formData.get("contact") ?? currentHunter?.contact,
                         description: formData.get("description") ?? currentHunter?.description,
                         invisible: nextInvisible,
                         character: formData.get("character") ?? currentHunter?.character,
                         series: formData.get("series") ?? currentHunter?.series,
-                        approved: approvalStatuses.PENDING,
+                        approved: nextApproved,
+                        reject_reason: nextRejectReason,
                     };
 
                 const version = Date.now();
