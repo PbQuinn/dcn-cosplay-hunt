@@ -5,7 +5,8 @@ import { supabase } from "@/lib/supabaseServer";
 import { requestFreshTargetAssignment } from "./target";
 import { landPlayer } from "../components/util/landPlayer";
 import { generateSeededRecoveryCode } from "@/lib/seededGeneration";
-import { approvalStatuses } from "@/lib/constants";
+import { approvalStatuses, MAX_PHOTO_BYTES } from "@/lib/constants";
+import { isWebpBuffer } from "@/lib/preparePhotoForUpload";
 
 function parseBooleanField(value) {
     return value === "true" || value === "on" || value === true;
@@ -86,7 +87,7 @@ export async function createPlayer(conventionId, formData) {
 
 export async function createPlayerPhoto(playerUid, photo) {
     try {
-        if (!playerUid) {
+        if (!playerUid || typeof playerUid !== "string") {
             throw new Error("Player UID is required.");
         }
 
@@ -94,29 +95,37 @@ export async function createPlayerPhoto(playerUid, photo) {
             return null;
         }
 
-        const extension = photo.name.split(".").pop()?.toLowerCase() || "jpg";
-        const photoPath = `${playerUid}.${extension}`;
+        if (photo.size > MAX_PHOTO_BYTES) {
+            throw new Error("Photo exceeds maximum allowed size.");
+        }
 
         const arrayBuffer = await photo.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
 
+        if (!(await isWebpBuffer(buffer))) {
+            throw new Error("Invalid image content. Only WebP images are allowed.");
+        }
+
+        // Normalize path and MIME type server-side instead of trusting client inputs
+        const photoPath = `${playerUid}.webp`;
+
         const { data: uploadData, error: uploadError } = await supabase.storage
             .from("hunter-photos")
             .upload(photoPath, buffer, {
-                contentType: photo.type || "application/octet-stream",
+                contentType: "image/webp",
                 cacheControl: "3600",
                 upsert: true,
             });
 
         if (uploadError) {
-            console.error(`❌ [createPlayerPhoto] Photo Upload Failed:`, uploadError);
+            console.error("❌ [createPlayerPhoto] Photo Upload Failed:", uploadError);
             throw new Error("Could not upload photo.");
         }
 
         return photoPath;
     } catch (err) {
         console.error(
-            `❌ [createPlayerPhoto] Failed:`,
+            "❌ [createPlayerPhoto] Failed:",
             err
         );
         throw err;

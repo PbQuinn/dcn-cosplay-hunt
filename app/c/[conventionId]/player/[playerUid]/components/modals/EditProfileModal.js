@@ -11,6 +11,7 @@ import Avatar from "../ui/Avatar";
 import { PhotoModal } from "./PhotoModal";
 import { DeleteHunterPhotoModal } from "./DeleteHunterPhotoModal";
 import { approvalStatuses } from "@/lib/constants";
+import { preparePhotoForUpload } from "@/lib/preparePhotoForUpload";
 
 function withCacheBust(url, version) {
     if (!url || url.startsWith("blob:") || url.startsWith("data:")) {
@@ -55,6 +56,8 @@ export function EditProfileModal({
     const [formVersion, setFormVersion] = useState(0);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
+    const [preparedPhotoFile, setPreparedPhotoFile] = useState(null);
+    const [preparingPhoto, setPreparingPhoto] = useState(false);
 
     useEffect(() => {
         setCurrentHunter(hunter);
@@ -82,11 +85,26 @@ export function EditProfileModal({
             ? currentHunter?.name
             : currentHunter?.character || currentHunter?.name;
 
-    const handlePhotoChange = (e) => {
+    const handlePhotoChange = async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        const blobUrl = URL.createObjectURL(file);
-        setSelectedPhotoUrl(blobUrl);
+
+        setError("");
+        setPreparingPhoto(true);
+
+        try {
+            const webpFile = await preparePhotoForUpload(file);
+            setPreparedPhotoFile(webpFile);
+
+            const blobUrl = URL.createObjectURL(webpFile);
+            setSelectedPhotoUrl(blobUrl);
+        } catch (err) {
+            e.target.value = "";
+            setPreparedPhotoFile(null);
+            setError(err?.message || "Invalid photo file.");
+        } finally {
+            setPreparingPhoto(false);
+        }
     };
 
     const handleRemovePhotoClick = () => {
@@ -95,6 +113,7 @@ export function EditProfileModal({
     };
 
     const handlePhotoDeleted = async () => {
+        setPreparedPhotoFile(null);
         setSelectedPhotoUrl(null);
         setIsInvisible(true);
         setCurrentHunter((prev) => (prev ? { ...prev, invisible: true, image_url: null } : prev));
@@ -108,6 +127,12 @@ export function EditProfileModal({
     function handleFormSubmit(e) {
         e.preventDefault();
         setError("");
+
+        if (preparingPhoto) {
+            setError("Please wait until your photo finishes processing.");
+            return;
+        }
+
         setPendingForm({
             formData: new FormData(e.currentTarget),
             photoPreviewUrl: selectedPhotoUrl,
@@ -125,6 +150,12 @@ export function EditProfileModal({
         setError("");
 
         const { formData, photoPreviewUrl } = pendingForm;
+
+        // Replace raw file in FormData with the converted WebP File if present
+        if (preparedPhotoFile) {
+            formData.set("photo", preparedPhotoFile, preparedPhotoFile.name);
+        }
+
         const playerUid = currentHunter?.app_uid ?? hunter?.app_uid;
         const uploadedFile = formData.get("photo");
         const hasUploadedFile = uploadedFile instanceof File && uploadedFile.size > 0;
@@ -221,6 +252,7 @@ export function EditProfileModal({
             return;
         }
 
+        setPreparedPhotoFile(null);
         setActiveNotice("");
         setShowUpdateConfirm(false);
         setPendingForm(null);
@@ -288,8 +320,8 @@ export function EditProfileModal({
                                     id="photo"
                                     name="photo"
                                     type="file"
-                                    accept="image/*"
-                                    disabled={saving}
+                                    accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                    disabled={saving || preparingPhoto}
                                     onChange={handlePhotoChange}
                                     className="block w-full rounded-lg border border-parchment/10 bg-parchment/5 p-2 text-sm text-parchment/70 file:mr-3 file:rounded-md file:border-0 file:bg-parchment/10 file:px-3 file:py-1.5 file:text-sm file:text-parchment disabled:opacity-50"
                                     required={!isInvisible && !selectedPhotoUrl}

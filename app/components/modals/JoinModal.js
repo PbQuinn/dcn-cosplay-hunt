@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { createPlayer } from "@/app/actions/player";
-import { MAX_PHOTO_MB } from "@/lib/constants";
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from "@/lib/constants";
 import { Modal } from "@/lib/modals/Modal";
 import { FormSubmission } from "@/lib/data_transfer/FormSubmission";
+import { preparePhotoForUpload } from "@/lib/preparePhotoForUpload";
 
 export default function JoinModal({ convention, onClose }) {
     const [error, setError] = useState("");
     const [saving, setSaving] = useState(false);
+    const [preparingPhoto, setPreparingPhoto] = useState(false);
     const [form, setForm] = useState({
         name: "",
         contact: "",
@@ -23,23 +25,55 @@ export default function JoinModal({ convention, onClose }) {
         setForm((prev) => ({ ...prev, [field]: value }));
     }
 
-    function handlePhotoChange(e) {
-        updateForm("photo", e.target.files?.[0] ?? null);
+    async function handlePhotoChange(e) {
+        const rawFile = e.target.files?.[0] ?? null;
+        setError("");
+
+        if (!rawFile) {
+            updateForm("photo", null);
+            return;
+        }
+
+        setPreparingPhoto(true);
+        try {
+            const webpFile = await preparePhotoForUpload(rawFile);
+
+            if (webpFile.size > MAX_PHOTO_BYTES) {
+                e.target.value = "";
+                updateForm("photo", null);
+                setError(
+                    `Your photo is too large (${(webpFile.size / (1024 * 1024)).toFixed(1)} MB) and exceeds the maximum size (${MAX_PHOTO_MB} MB). Please upload a smaller photo.`
+                );
+                return;
+            }
+
+            updateForm("photo", webpFile);
+        } catch (err) {
+            e.target.value = "";
+            updateForm("photo", null);
+            setError(err?.message || "Invalid photo file.");
+        } finally {
+            setPreparingPhoto(false);
+        }
     }
 
     async function handleSubmit(e) {
         e.preventDefault();
         setError("");
 
+        if (preparingPhoto) {
+            setError("Please wait until your photo finishes processing.");
+            return;
+        }
+
         if (!form.invisible && !form.photo) {
             setError("Please upload a photo, or mark yourself as invisible.");
             return;
         }
 
-        const maxSize = MAX_PHOTO_MB * 1000000;
-        if (!form.invisible && form.photo && form.photo.size > maxSize) {
+        if (!form.invisible && form.photo && form.photo.size > MAX_PHOTO_BYTES) {
             setError(
-                `Your photo is too large (${(form.photo.size / 1000000).toFixed(1)} MB) and exceeds the maximum size (${MAX_PHOTO_MB} MB). Please upload a smaller photo.`
+                `Your photo is too large (${(form.photo.size / (1024 * 1024)).toFixed(1)} MB) and exceeds the maximum size (${MAX_PHOTO_MB} MB). Please upload a smaller photo.`
             );
             return;
         }
@@ -99,7 +133,11 @@ export default function JoinModal({ convention, onClose }) {
                             id="invisible"
                             type="checkbox"
                             checked={form.invisible}
-                            onChange={(e) => updateForm("invisible", e.target.checked)}
+                            onChange={(e) => {
+                                const checked = e.target.checked;
+                                updateForm("invisible", checked);
+                                if (checked) updateForm("photo", null);
+                            }}
                             className="mt-1 h-4 w-4"
                         />
                         <span>
@@ -151,10 +189,11 @@ export default function JoinModal({ convention, onClose }) {
                             <input
                                 id="photo"
                                 type="file"
-                                accept="image/*"
+                                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                disabled={saving || preparingPhoto}
                                 onChange={handlePhotoChange}
                                 required
-                                className="block w-full rounded-lg border border-parchment/10 bg-parchment/5 p-3 text-sm text-parchment/70 file:mr-4 file:rounded-md file:border-0 file:bg-parchment/10 file:px-4 file:py-2 file:text-sm file:text-parchment"
+                                className="block w-full rounded-lg border border-parchment/10 bg-parchment/5 p-3 text-sm text-parchment/70 file:mr-4 file:rounded-md file:border-0 file:bg-parchment/10 file:px-4 file:py-2 file:text-sm file:text-parchment disabled:opacity-50"
                             />
                             <p className="mt-2 text-xs text-parchment/40">
                                 This photo will be shown to other players hunting for your character.
@@ -212,8 +251,12 @@ export default function JoinModal({ convention, onClose }) {
                     <button type="button" className="btn-secondary" onClick={onClose}>
                         Cancel
                     </button>
-                    <button type="submit" className="btn-primary" disabled={saving}>
-                        {saving ? "Joining…" : "Join The Game"}
+                    <button
+                        type="submit"
+                        className="btn-primary disabled:opacity-50"
+                        disabled={saving || preparingPhoto}
+                    >
+                        {saving ? "Joining…" : preparingPhoto ? "Processing photo…" : "Join The Game"}
                     </button>
                 </div>
             </form>
