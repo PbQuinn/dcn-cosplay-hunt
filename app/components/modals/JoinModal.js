@@ -105,7 +105,15 @@ export default function JoinModal({ convention, onClose }) {
         if (!res.ok) {
             setError(res.error);
             setSaving(false);
+            return;
         }
+
+        if (typeof res.result === "string") {
+            window.location.assign(res.result);
+            return;
+        }
+
+
     }
 
     return (

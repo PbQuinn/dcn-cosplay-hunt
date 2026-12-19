@@ -33,5 +33,7 @@ export async function landPlayer(conventionId, playerUid) {
         path: "/",
     });
 
-    redirect(`/c/${conventionId}/player/${playerUid}`);
+    const redirectUrl = `/c/${conventionId}/player/${playerUid}`;
+
+    return redirectUrl;
 }
