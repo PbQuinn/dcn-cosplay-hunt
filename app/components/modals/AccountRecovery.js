@@ -23,7 +23,8 @@ export default function AccountRecoveryModal({ conventionId, onClose }) {
 
         try {
             const playerUid = await loadPlayerFromRecovery(cleanCode);
-            await landPlayer(conventionId, playerUid);
+            const redirectPage = await landPlayer(conventionId, playerUid);
+            window.location.assign(redirectPage);
 
             onClose();
             setRecoveryCode("");

@@ -82,7 +82,7 @@ export async function createPlayer(conventionId, formData) {
     }
 
     await requestFreshTargetAssignment(conventionId, appUid);
-    await landPlayer(conventionId, appUid);
+    return await landPlayer(conventionId, appUid);
 }
 
 export async function createPlayerPhoto(playerUid, photo) {
