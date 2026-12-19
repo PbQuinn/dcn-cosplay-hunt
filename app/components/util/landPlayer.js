@@ -1,7 +1,6 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 
 function getCookieExpirationDate() {
     const now = new Date();
@@ -27,7 +26,7 @@ export async function landPlayer(conventionId, playerUid) {
 
     cookieStore.set("hunter_app_session", payload, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
+        secure: false,
         sameSite: "lax",
         expires,
         path: "/",
